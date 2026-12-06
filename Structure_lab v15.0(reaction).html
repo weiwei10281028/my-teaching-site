@@ -4156,7 +4156,7 @@
     }
 
 </style>
-    <link rel="stylesheet" href="orbital_lab.css?v=closed-surfaces-2">
+    <link rel="stylesheet" href="orbital_lab.css?v=axis-controls-1">
 </head>
 <body>
 
@@ -4818,7 +4818,11 @@
                                 <svg class="orbital-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></svg>
                                 重設視角
                             </button>
+                            <button type="button" class="orbital-tool" id="btn-toggle-axes" aria-pressed="true">
+                                XYZ 軸 <span class="orbital-tool-state">開啟</span>
+                            </button>
                         </div>
+                        <button type="button" class="orbital-axis-lock" id="orbital-axis-lock" hidden></button>
                         <div class="orbital-phase-key" aria-label="波函數相位">
                             <span>ψ &gt; 0 正相位</span><span>ψ &lt; 0 負相位</span>
                         </div>
@@ -4984,7 +4988,7 @@
 </div>
 
 <script src="orbital_surfaces.js"></script>
-<script src="orbital_lab.js?v=closed-surfaces-2"></script>
+<script src="orbital_lab.js?v=axis-controls-1"></script>
 <script src="data_static.js?v=calibration-20261118e"></script>
 <script src="data_molecules1.js"></script>
 <script src="data_molecules2.js"></script>
@@ -9148,6 +9152,7 @@ function setupInteractions() {
         if (window.currentOrbitalMode) {
             stopOrbitalCoast();
             orbitalMotion.lastInput = performance.now();
+            orbitalPointerStart = { x, y };
             return;
         }
         if (isFaceBuildMode) {
@@ -9178,6 +9183,15 @@ function setupInteractions() {
                 const interval = Math.max(1, now - orbitalMotion.lastInput);
                 const blend = 1 - Math.exp(-interval / 18);
                 const rotationSpeed = 1.2;
+                if (selectedOrbitalAxis) {
+                    const direction = dx - dy;
+                    orbitalMotion.vaxis += (direction * sensitivity * rotationSpeed / interval - orbitalMotion.vaxis) * blend;
+                    orbitalMotion.vx = orbitalMotion.vy = 0;
+                    orbitalMotion.lastInput = now;
+                    rotateOrbitalAxis(direction * sensitivity * rotationSpeed);
+                    lastMouse = { x, y };
+                    return;
+                }
                 orbitalMotion.vx += (dx * sensitivity * rotationSpeed / interval - orbitalMotion.vx) * blend;
                 orbitalMotion.vy += (dy * sensitivity * rotationSpeed / interval - orbitalMotion.vy) * blend;
                 orbitalMotion.lastInput = now;
@@ -10459,6 +10473,8 @@ function setupMobilePanel() {
 const orbitalControls = document.getElementById("orbital-controls");
 const orbitalPanel = document.getElementById("controls-panel");
 const orbitalToggle = document.getElementById("btn-toggle-plane");
+const orbitalAxesToggle = document.getElementById("btn-toggle-axes");
+const orbitalAxisLock = document.getElementById("orbital-axis-lock");
 const orbitalReset = document.getElementById("orbital-reset-view");
 const orbitalLayer = document.getElementById("orbital-view-layer");
 const orbitalCanvas = document.getElementById("orbital-canvas");
@@ -10466,11 +10482,24 @@ const orbitalCanvas = document.getElementById("orbital-canvas");
 const orbitalStatus = document.getElementById("orbital-status");
 // Match the molecular viewer's 0.96 damping at 60 Hz on any refresh rate.
 const orbitalDecayTime = -(1000 / 60) / Math.log(0.96);
-const orbitalMotion = { vx: 0, vy: 0, lastInput: 0, frameTime: 0, end: 0 };
+const orbitalMotion = { vx: 0, vy: 0, vaxis: 0, lastInput: 0, frameTime: 0, end: 0 };
 function stopOrbitalCoast() {
-    orbitalMotion.vx = orbitalMotion.vy = orbitalMotion.end = 0;
+    orbitalMotion.vx = orbitalMotion.vy = orbitalMotion.vaxis = orbitalMotion.end = 0;
 }
 function releaseOrbitalRotation(now) {
+    if (selectedOrbitalAxis) {
+        const speed = Math.abs(orbitalMotion.vaxis);
+        const idle = now - orbitalMotion.lastInput;
+        if (idle > 70 || speed < .00008) return stopOrbitalCoast();
+        const gain = Math.min(1, .004 / speed) * Math.exp(-Math.max(0, idle - 16) / 32);
+        orbitalMotion.vaxis *= gain;
+        orbitalMotion.frameTime = now;
+        const radius = Math.max(1, Math.min(viewport.clientWidth, viewport.clientHeight) * .325 * scale);
+        const remainingPixels = radius * speed * gain * orbitalDecayTime;
+        if (remainingPixels <= .5) return stopOrbitalCoast();
+        orbitalMotion.end = now + orbitalDecayTime * Math.log(remainingPixels / .5);
+        return;
+    }
     const speed = Math.hypot(orbitalMotion.vx, orbitalMotion.vy);
     const idle = now - orbitalMotion.lastInput;
     if (idle > 70 || speed < .00008) return stopOrbitalCoast();
@@ -10489,9 +10518,14 @@ function advanceOrbitalCoast(now) {
     const elapsed = Math.max(0, Math.min(now, orbitalMotion.end) - orbitalMotion.frameTime);
     const decay = Math.exp(-elapsed / orbitalDecayTime);
     const travel = orbitalDecayTime * (1 - decay);
-    applyRotation(orbitalMotion.vx * travel, orbitalMotion.vy * travel, 0);
-    orbitalMotion.vx *= decay;
-    orbitalMotion.vy *= decay;
+    if (selectedOrbitalAxis) {
+        rotateOrbitalAxis(orbitalMotion.vaxis * travel);
+        orbitalMotion.vaxis *= decay;
+    } else {
+        applyRotation(orbitalMotion.vx * travel, orbitalMotion.vy * travel, 0);
+        orbitalMotion.vx *= decay;
+        orbitalMotion.vy *= decay;
+    }
     orbitalMotion.frameTime = now;
     if (now >= orbitalMotion.end) stopOrbitalCoast();
 }
@@ -10499,6 +10533,10 @@ let orbitalRenderer;
 let orbitalLastFrame;
 let moleculeCamera;
 let showOrbitalNodes = true;
+let showOrbitalAxes = true;
+let selectedOrbitalAxis = null;
+let orbitalLastCamera = null;
+let orbitalPointerStart = { x: 0, y: 0 };
 window.currentOrbitalMode = false;
 window.currentOrbitalType = null;
 
@@ -10532,6 +10570,11 @@ function syncOrbitalControls() {
     orbitalToggle.setAttribute("aria-pressed", hasNodes && showOrbitalNodes);
     orbitalToggle.querySelector(".orbital-tool-state").textContent = hasNodes ? (showOrbitalNodes ? "開啟" : "關閉") : "無";
     orbitalToggle.title = hasNodes ? "顯示或隱藏波函數為零的節面" : "1s 軌域沒有節面";
+    orbitalAxesToggle.setAttribute("aria-pressed", showOrbitalAxes);
+    orbitalAxesToggle.querySelector(".orbital-tool-state").textContent = showOrbitalAxes ? "開啟" : "關閉";
+    orbitalAxisLock.hidden = !selectedOrbitalAxis;
+    orbitalAxisLock.textContent = selectedOrbitalAxis ? `定軸旋轉：${selectedOrbitalAxis}　解除` : "";
+    orbitalAxisLock.setAttribute("aria-label", selectedOrbitalAxis ? `解除繞 ${selectedOrbitalAxis} 軸旋轉` : "");
 }
 
 function resetOrbitalView() {
@@ -10553,7 +10596,7 @@ function renderOrbitals() {
     const visibleHeight = mobileSheet ? Math.max(.48 * height, Math.min(height, panelBounds.top)) : height;
     const key = window.currentOrbitalType;
     const moving = isDragging || orbitalMotion.end > 0;
-    const frame = [width, height, visibleHeight, ratio, currentMatrix, scale, panOffset.x, panOffset.y, key, showOrbitalNodes, moving];
+    const frame = [width, height, visibleHeight, ratio, currentMatrix, scale, panOffset.x, panOffset.y, key, showOrbitalNodes, showOrbitalAxes, selectedOrbitalAxis, moving];
     if (orbitalLastFrame && frame.every((value, i) => value === orbitalLastFrame[i])) return;
     orbitalLastFrame = frame;
 
@@ -10565,8 +10608,11 @@ function renderOrbitals() {
         size: Math.min(width, visibleHeight) * (mobileSheet ? .27 : .29) * scale,
         ratio,
         moving,
-        showNodes: showOrbitalNodes
+        showNodes: showOrbitalNodes,
+        showAxes: showOrbitalAxes,
+        selectedAxis: selectedOrbitalAxis
     };
+    orbitalLastCamera = camera;
     orbitalRenderer.render(key, camera);
 }
 
@@ -10602,6 +10648,36 @@ function togglePlanes() {
     syncOrbitalControls();
     if (window.currentOrbitalMode) renderOrbitals();
 };
+
+function rotateOrbitalAxis(angle) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const rotations = {
+        X: [1,0,0, 0,c,-s, 0,s,c],
+        Y: [c,0,s, 0,1,0, -s,0,c],
+        Z: [c,-s,0, s,c,0, 0,0,1]
+    };
+    currentMatrix = normalizeMatrix(multiplyMatrix(currentMatrix, rotations[selectedOrbitalAxis]));
+}
+
+function toggleOrbitalAxis(axis) {
+    selectedOrbitalAxis = selectedOrbitalAxis === axis ? null : axis;
+    stopOrbitalCoast();
+    syncOrbitalControls();
+    renderOrbitals();
+}
+
+orbitalAxesToggle.addEventListener("click", () => {
+    showOrbitalAxes = !showOrbitalAxes;
+    syncOrbitalControls();
+    renderOrbitals();
+});
+orbitalAxisLock.addEventListener("click", () => toggleOrbitalAxis(selectedOrbitalAxis));
+viewport.addEventListener("click", event => {
+    if (!window.currentOrbitalMode || !showOrbitalAxes || Math.hypot(event.clientX - orbitalPointerStart.x, event.clientY - orbitalPointerStart.y) > 8) return;
+    const rect = viewport.getBoundingClientRect();
+    const axis = orbitalRenderer?.hitAxis(window.currentOrbitalType, orbitalLastCamera, event.clientX - rect.left, event.clientY - rect.top);
+    if (axis) toggleOrbitalAxis(axis);
+});
 
 orbitalButtons.forEach(button => button.addEventListener("click", () => loadOrbital(button.dataset.orbital)));
 orbitalToggle.addEventListener("click", togglePlanes);
