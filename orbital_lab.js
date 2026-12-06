@@ -119,12 +119,13 @@ const OrbitalLab = (() => {
         if(model.cone){const [axis,c]=model.cone;ring(axis,c);ring(axis,-c);}
         return rings;
     }
-    function line(buf,a,b,color){
+    function line(buf,a,b,color,hideOnNode=false){
         const dx=b[0]-a[0],dy=b[1]-a[1],steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));
         for(let i=0;i<=steps;i++){
             const t=i/steps,x=Math.floor(a[0]+dx*t),y=Math.floor(a[1]+dy*t);
             if(x<0||x>=buf.width||y<0||y>=buf.height)continue;
             const idx=y*buf.width+x;
+            if(hideOnNode&&buf.tinted[idx])continue;
             if(a[2]+(b[2]-a[2])*t>=buf.depth[idx]-.001)buf.pixels[idx]=color;
         }
     }
@@ -136,7 +137,7 @@ const OrbitalLab = (() => {
         let buf;
         return {render(key,camera){
             const model=catalog[key], {matrix,size,x,y,ratio,showNodes,showAxes,selectedAxis}=camera;
-            const extent=Math.ceil(size*1.48+12);
+            const extent=Math.ceil(size*1.8+36);
             const left=thumbnail?0:Math.max(0,Math.floor(x-extent));
             const top=thumbnail?0:Math.max(0,Math.floor(y-extent));
             const width=thumbnail?canvas.width:Math.min(camera.width,Math.ceil(x+extent))-left;
@@ -176,17 +177,16 @@ const OrbitalLab = (() => {
                     }
                 }
             }
-            if(!thumbnail && showAxes)axes.forEach((axis,i)=>line(buf,screen(axis.map(v=>-1.24*v)),screen(axis.map(v=>1.24*v)),[0xff736481,0xff7c9070,0xff9b805f][i]));
+            if(!thumbnail && showAxes)axes.forEach((axis,i)=>line(buf,screen(axis.map(v=>-1.65*v)),screen(axis.map(v=>1.65*v)),[0xff736481,0xff7c9070,0xff9b805f][i],true));
             ctx.putImageData(buf.image,0,0);
             if(thumbnail)return;
             ctx.setTransform(density,0,0,density,0,0);
-            ctx.fillStyle="#e8f5ff";ctx.beginPath();ctx.arc(cx/density,cy/density,2,0,2*Math.PI);ctx.fill();
-            ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 16px monospace";
+            ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 32px monospace";
             if(showAxes)axes.forEach((axis,i)=>{
-                const p=screen(axis.map(v=>1.36*v)),px=p[0]/density,py=p[1]/density;
-                if(Math.hypot(px-cx/density,py-cy/density)<19)return;
-                ctx.beginPath();ctx.arc(px,py,13,0,2*Math.PI);ctx.fillStyle=selectedAxis==="XYZ"[i]?"#0d8eb4":"#102031";ctx.fill();
-                ctx.lineWidth=1.5;ctx.strokeStyle=selectedAxis==="XYZ"[i]?"#a5efff":"#7795af";ctx.stroke();
+                const p=screen(axis.map(v=>1.8*v)),px=p[0]/density,py=p[1]/density;
+                if(Math.hypot(px-cx/density,py-cy/density)<37)return;
+                ctx.beginPath();ctx.arc(px,py,26,0,2*Math.PI);ctx.fillStyle=selectedAxis==="XYZ"[i]?"#0d8eb4":"#102031";ctx.fill();
+                ctx.lineWidth=2.5;ctx.strokeStyle=selectedAxis==="XYZ"[i]?"#a5efff":"#7795af";ctx.stroke();
                 ctx.fillStyle=selectedAxis==="XYZ"[i]?"#ffffff":["#efb5a7","#a8dcc0","#b2d5ff"][i];ctx.fillText("XYZ"[i],px,py);
             });
         },hitAxis(key,camera,x,y){
@@ -194,11 +194,11 @@ const OrbitalLab = (() => {
             const {matrix,size}=camera;
             const cx=camera.x,cy=camera.y;
             for(let i=0;i<3;i++){
-                const axis=axes[i],v=axis.map(value=>1.36*value);
+                const axis=axes[i],v=axis.map(value=>1.8*value);
                 const wx=dot(matrix.slice(0,3),v),wy=dot(matrix.slice(3,6),v),depth=dot(matrix.slice(6,9),v);
                 const w=1/(1-.13*depth);
                 const px=cx+size*w*wx,py=cy-size*w*wy;
-                if(Math.hypot(x-px,y-py)<=20)return "XYZ"[i];
+                if(Math.hypot(x-px,y-py)<=32)return "XYZ"[i];
             }
             return null;
         }};
