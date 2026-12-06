@@ -1232,10 +1232,6 @@
         font-size: 0.9rem;
     }
 
-    .orbital-btn-group {
-        gap: 5px;
-        margin-bottom: 8px;
-    }
     .panel-wrapper.expanded > .glass-content-panel { display: block; animation: fadeIn 0.3s ease; }
     .panel-wrapper.expanded > .glass-toggle-btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; }
 
@@ -1680,13 +1676,6 @@
 
 
 
-/* --- 軌域控制面板樣式 --- */
-.orbital-btn-group {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 10px;
-}
 .orb-btn {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(0, 242, 255, 0.3); /* HUD 青色邊框 */
@@ -1712,20 +1701,6 @@
 }
 
 
-/* 開關節面按鈕 */
-.plane-toggle {
-    width: 100%;
-    margin-top: 5px;
-    background: linear-gradient(90deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
-    border: 1px solid rgba(255,255,255,0.2);
-    color: #e2e8f0;
-}
-.plane-toggle.active {
-    background: linear-gradient(90deg, #10b981, #059669);
-    border-color: #10b981;
-    color: white;
-    box-shadow: 0 0 10px #10b981;
-}
 
 /* --- 每日運勢 UI (Mystical Theme -> Liquid HUD Theme) --- */
 .fortune-entry-btn, .calibration-entry-btn {
@@ -4181,6 +4156,7 @@
     }
 
 </style>
+    <link rel="stylesheet" href="orbital_lab.css?v=closed-surfaces-2">
 </head>
 <body>
 
@@ -4215,6 +4191,10 @@
             <button id="mode-toggle" class="control-button active">模式: 複合</button>
         </div>
 
+        <div class="orbital-view-layer" id="orbital-view-layer" hidden>
+            <canvas id="orbital-canvas" role="img" aria-label="氫原子軌域、座標軸與節面的 3D 模型"></canvas>
+            <div id="orbital-status" class="orbital-view-status" role="status" hidden></div>
+        </div>
         <svg id="molecule-svg" viewBox="-400 -300 800 600" preserveAspectRatio="xMidYMid slice">
             <defs>
                 <filter id="soft-glow" x="-300%" y="-300%" width="700%" height="700%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
@@ -4822,40 +4802,29 @@
                     </button>
                 </div>
 
-                <!-- 子功能: 原子軌域 (已移除箭頭 ▼) -->
-                <div class="panel-wrapper">
-                    <button class="glass-toggle-btn" style="background:rgba(16, 185, 129, 0.15); border-color:rgba(16, 185, 129, 0.4); color:#6ee7b7;" onclick="this.parentElement.classList.toggle('expanded')">
-                    <span>💠 原子軌域模型選擇</span>
-                    </button>
-                    <div class="glass-content-panel" style="background: rgba(0,0,0,0.5);">
-                        <div class="orbital-btn-group" style="grid-template-columns: repeat(4, 1fr);">
-                            <button class="orb-btn" onclick="loadOrbital('s')">s</button>
-                            <button class="orb-btn" onclick="loadOrbital('px')">p<sub>x</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('py')">p<sub>y</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('pz')">p<sub>z</sub></button>
+                <!-- Static icons: CityPulso/PulsoIcon-Package (ISC). See orbital-icons.LICENSE.txt. -->
+                <details class="orbital-lab" id="orbital-controls">
+                    <summary>
+                        <svg class="orbital-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 10.5 15 9M4 4v15a1 1 0 0 0 1 1h15M4.293 19.707 6 18m3-3 1.5-1.5"/></svg>
+                        原子軌域
+                    </summary>
+                    <div class="orbital-console">
+                        <div class="orbital-toolbar">
+                            <button type="button" class="orbital-tool" id="btn-toggle-plane" aria-pressed="true">
+                                <svg class="orbital-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                                節面 <span class="orbital-tool-state" aria-hidden="true">開啟</span>
+                            </button>
+                            <button type="button" class="orbital-tool" id="orbital-reset-view" disabled>
+                                <svg class="orbital-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></svg>
+                                重設視角
+                            </button>
                         </div>
-                        <div class="orbital-btn-group" style="grid-template-columns: repeat(5, 1fr);">
-                            <button class="orb-btn" onclick="loadOrbital('dxy')">d<sub>xy</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('dyz')">d<sub>yz</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('dxz')">d<sub>xz</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('dx2-y2')">d<sub>x²-y²</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('dz2')">d<sub>z²</sub></button>
+                        <div class="orbital-phase-key" aria-label="波函數相位">
+                            <span>ψ &gt; 0 正相位</span><span>ψ &lt; 0 負相位</span>
                         </div>
-                        <div style="font-size:0.75rem; color:rgba(255,255,255,0.4); margin:5px 0 5px 2px;">f 軌域系列:</div>
-                        <div class="orbital-btn-group" style="grid-template-columns: repeat(4, 1fr); margin-bottom:5px;">
-                            <button class="orb-btn" onclick="loadOrbital('fz3')">f<sub>z³</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('fx3')">f<sub>x³</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('fy3')">f<sub>y³</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('fxyz')">f<sub>xyz</sub></button>
-                        </div>
-                        <div class="orbital-btn-group" style="grid-template-columns: repeat(3, 1fr); margin-bottom:12px;">
-                            <button class="orb-btn" onclick="loadOrbital('f_z_x2y2')">f<sub>z(x²-y²)</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('f_x_z2y2')">f<sub>x(z²-y²)</sub></button>
-                            <button class="orb-btn" onclick="loadOrbital('f_y_z2x2')">f<sub>y(z²-x²)</sub></button>
-                        </div>
-                        <button id="btn-toggle-plane" class="control-button plane-toggle active" style="width:100%; border-radius:12px; height:36px;" onclick="togglePlanes()">顯示節面: ON</button>
+                        <div id="orbital-catalog"></div>
                     </div>
-                </div>
+                </details>
             </details>
 
             <!-- 5. [摺疊 C] 🧪 化學虛擬實驗室 (新增區塊) -->
@@ -5014,6 +4983,8 @@
     </div>
 </div>
 
+<script src="orbital_surfaces.js"></script>
+<script src="orbital_lab.js?v=closed-surfaces-2"></script>
 <script src="data_static.js?v=calibration-20261118e"></script>
 <script src="data_molecules1.js"></script>
 <script src="data_molecules2.js"></script>
@@ -7702,6 +7673,16 @@ function loadMolecule(key, variantKey = null) {
         variantKey = currentVariantKey;
     }
 
+    if (window.currentOrbitalMode) {
+        window.currentOrbitalMode = false;
+        window.currentOrbitalType = null;
+        orbitalLastFrame = null;
+        orbitalLayer.hidden = true;
+        viewport.classList.remove("orbital-view-active");
+        ({ matrix: currentMatrix, scale, pan: panOffset } = moleculeCamera);
+        moleculeCamera = null;
+        syncOrbitalControls();
+    }
     rotVelocity = { x: 0.004, y: 0.004, z: 0 };
     currentKey = key;
     currentVariantKey = variantKey;
@@ -8290,6 +8271,7 @@ function project(p) {
 }
 
 function renderScene(time = 0) {
+    if (window.currentOrbitalMode) return renderOrbitals();
     sceneRoot.innerHTML = "";
     if(!currentMolecule) return;
 
@@ -8872,7 +8854,8 @@ function animate() {
     // 如果系統處於暫停狀態（例如開啟分頁），直接斷開迴圈，不執行任何運算
     if (window.isPaused) return;
 
-    if (!isDragging && !isReactionRunning && !isLongPressActive) {
+    if (window.currentOrbitalMode) advanceOrbitalCoast(time);
+    if (!window.currentOrbitalMode && !isDragging && !isReactionRunning && !isLongPressActive) {
         rotVelocity.x *= 0.96; rotVelocity.y *= 0.96; rotVelocity.z *= 0.96;
         let speed = Math.sqrt(rotVelocity.x*rotVelocity.x + rotVelocity.y*rotVelocity.y + rotVelocity.z*rotVelocity.z);
         const MIN_SPEED = 0.004;
@@ -9162,6 +9145,11 @@ function setupInteractions() {
         rotVelocity = { x: 0, y: 0, z: 0 };
         clearTimeout(longPressTimer);
 
+        if (window.currentOrbitalMode) {
+            stopOrbitalCoast();
+            orbitalMotion.lastInput = performance.now();
+            return;
+        }
         if (isFaceBuildMode) {
             // 手機版優化：成面模式需停留 0.2 秒才觸發，防止旋轉誤觸導致選取失敗
             longPressTimer = setTimeout(() => {
@@ -9185,15 +9173,29 @@ function setupInteractions() {
         const dx = x - lastMouse.x; const dy = y - lastMouse.y;
         const doRotate = mobileSingleFingerDrag || currentMode === 1 || (currentMode === 2 && !altKeyIsDown);
         if (doRotate) {
-            rotVelocity.y = dx * sensitivity; rotVelocity.x = -dy * sensitivity;
+            if (window.currentOrbitalMode) {
+                const now = performance.now();
+                const interval = Math.max(1, now - orbitalMotion.lastInput);
+                const blend = 1 - Math.exp(-interval / 18);
+                orbitalMotion.vx += (dx * sensitivity / interval - orbitalMotion.vx) * blend;
+                orbitalMotion.vy += (dy * sensitivity / interval - orbitalMotion.vy) * blend;
+                orbitalMotion.lastInput = now;
+                applyRotation(dx * sensitivity, dy * sensitivity, 0);
+                lastMouse = { x, y };
+                return;
+            }
+            rotVelocity.y = dx * sensitivity;
+            rotVelocity.x = -dy * sensitivity;
             applyRotation(rotVelocity.y, rotVelocity.x, 0);
         } else {
+            if (window.currentOrbitalMode) stopOrbitalCoast();
             panOffset.x += dx * 0.5; panOffset.y += dy * 0.5;
         }
         lastMouse = { x, y };
     };
     const handleEnd = (x, y) => {
         clearTimeout(longPressTimer);
+        if (window.currentOrbitalMode && isDragging) releaseOrbitalRotation(performance.now());
 
         // 若在成面模式，選取已在 0.2 秒計時器完成，此處僅重置旗標
         if (isFaceBuildMode) {
@@ -9203,17 +9205,25 @@ function setupInteractions() {
         }
 
         const moveDist = Math.hypot(x - startX, y - startY);
-        if (!isLongPressActive && moveDist < MOVE_TOLERANCE) {
+        if (!window.currentOrbitalMode && !isLongPressActive && moveDist < MOVE_TOLERANCE) {
             checkAtomClick(x, y);
         }
 
         isDragging = false;
         isLongPressActive = false;
+        if (window.currentOrbitalMode) rotVelocity = { x: 0, y: 0, z: 0 };
     };
 
     viewport.addEventListener("mousedown", e => handleStart(e.clientX, e.clientY));
     viewport.addEventListener("mousemove", e => handleMove(e.clientX, e.clientY, MOUSE_SENSITIVITY));
-    viewport.addEventListener("mouseup", handleEnd);
+    viewport.addEventListener("mouseup", e => handleEnd(e.clientX, e.clientY));
+    window.addEventListener("mouseup", e => {
+        if (window.currentOrbitalMode && isDragging) handleEnd(e.clientX, e.clientY);
+    });
+    window.addEventListener("blur", () => {
+        if (window.currentOrbitalMode && isDragging) handleEnd(lastMouse.x, lastMouse.y);
+        if (window.currentOrbitalMode) stopOrbitalCoast();
+    });
 
     viewport.addEventListener("touchstart", e => {
         if(e.target.closest('.control-button') || e.target.closest('.suggestion-tag')) return;
@@ -9221,6 +9231,7 @@ function setupInteractions() {
             if (isMobile) mobileSingleFingerDrag = true;
             handleStart(e.touches[0].clientX, e.touches[0].clientY);
         } else if (e.touches.length === 2) {
+            if (window.currentOrbitalMode) stopOrbitalCoast();
             mobileSingleFingerDrag = false;
             clearTimeout(longPressTimer);
             const t1 = e.touches[0], t2 = e.touches[1];
@@ -9242,7 +9253,7 @@ function setupInteractions() {
             const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
             if (lastTouchDist > 0) {
                 const ratio = dist / lastTouchDist;
-                scale = Math.max(0.3, Math.min(8, scale * Math.pow(ratio, MOBILE_ZOOM_GAIN)));
+                scale = Math.max(0.3, Math.min(window.currentOrbitalMode ? 6 : 8, scale * Math.pow(ratio, MOBILE_ZOOM_GAIN)));
             }
             lastTouchDist = dist;
         }
@@ -9257,7 +9268,9 @@ function setupInteractions() {
         }
     });
     viewport.addEventListener("wheel", e => {
-        scale = Math.max(0.5, Math.min(6, scale - e.deltaY * 0.001));
+        if (window.currentOrbitalMode) stopOrbitalCoast();
+        const nextScale = window.currentOrbitalMode ? scale * Math.exp(-e.deltaY * .0015) : scale - e.deltaY * .001;
+        scale = Math.max(window.currentOrbitalMode ? .3 : .5, Math.min(6, nextScale));
     });
 
     setupMobilePanel();
@@ -9795,6 +9808,7 @@ function renderSubstanceList() {
 }
 
 function checkAtomClick(screenX, screenY) {
+    if (window.currentOrbitalMode) return;
     if (!currentMolecule || !currentMolecule.renderObjects) return;
     const bestMatch = findAtomByScreenPos(screenX, screenY);
 
@@ -10440,527 +10454,157 @@ function setupMobilePanel() {
 }
 
 
-// ===============================================
-// 1. 系統備份與初始化 (4K 高清電子雲版)
-// ===============================================
+// Atomic orbital mode uses the same viewport controls as the molecular viewer.
+const orbitalControls = document.getElementById("orbital-controls");
+const orbitalPanel = document.getElementById("controls-panel");
+const orbitalToggle = document.getElementById("btn-toggle-plane");
+const orbitalReset = document.getElementById("orbital-reset-view");
+const orbitalLayer = document.getElementById("orbital-view-layer");
+const orbitalCanvas = document.getElementById("orbital-canvas");
 
-if (!window._nativeRenderScene) {
-    window._nativeRenderScene = window.renderScene;
-    window._nativeLoadMolecule = window.loadMolecule;
+const orbitalStatus = document.getElementById("orbital-status");
+// Match the molecular viewer's 0.96 damping at 60 Hz on any refresh rate.
+const orbitalDecayTime = -(1000 / 60) / Math.log(0.96);
+const orbitalMotion = { vx: 0, vy: 0, lastInput: 0, frameTime: 0, end: 0 };
+function stopOrbitalCoast() {
+    orbitalMotion.vx = orbitalMotion.vy = orbitalMotion.end = 0;
 }
-
+function releaseOrbitalRotation(now) {
+    const speed = Math.hypot(orbitalMotion.vx, orbitalMotion.vy);
+    const idle = now - orbitalMotion.lastInput;
+    if (idle > 70 || speed < .00008) return stopOrbitalCoast();
+    const gain = Math.min(1, .004 / speed) * Math.exp(-Math.max(0, idle - 16) / 32);
+    orbitalMotion.vx *= gain;
+    orbitalMotion.vy *= gain;
+    orbitalMotion.frameTime = now;
+    // Stop once the remaining projected travel is less than half a CSS pixel.
+    const radius = Math.max(1, Math.min(viewport.clientWidth, viewport.clientHeight) * .325 * scale);
+    const remainingPixels = radius * speed * gain * orbitalDecayTime;
+    if (remainingPixels <= .5) return stopOrbitalCoast();
+    orbitalMotion.end = now + orbitalDecayTime * Math.log(remainingPixels / .5);
+}
+function advanceOrbitalCoast(now) {
+    if (!orbitalMotion.end || isDragging) return;
+    const elapsed = Math.max(0, Math.min(now, orbitalMotion.end) - orbitalMotion.frameTime);
+    const decay = Math.exp(-elapsed / orbitalDecayTime);
+    const travel = orbitalDecayTime * (1 - decay);
+    applyRotation(orbitalMotion.vx * travel, orbitalMotion.vy * travel, 0);
+    orbitalMotion.vx *= decay;
+    orbitalMotion.vy *= decay;
+    orbitalMotion.frameTime = now;
+    if (now >= orbitalMotion.end) stopOrbitalCoast();
+}
+let orbitalRenderer;
+let orbitalLastFrame;
+let moleculeCamera;
+let showOrbitalNodes = true;
 window.currentOrbitalMode = false;
 window.currentOrbitalType = null;
-window.showNodalPlanes = true;
-window.isHighDensityMode = true;
 
-const AXIS_LEN = 150;
+const orbitalGroups = [
+    ["1s / 2p", ["s", "px", "py", "pz"]],
+    ["3d", ["dxy", "dyz", "dxz", "dx2-y2", "dz2"]],
+    ["4f · 立方基底", ["fz3", "fx3", "fy3", "fxyz"], ["f_z_x2y2", "f_x_z2y2", "f_y_z2x2"]]
+];
+const orbitalKeys = Object.keys(OrbitalLab.catalog);
+const orbitalNotation = ({ n, symbol, sub }) => `${n}${symbol}${sub ? `<sub>${sub}</sub>` : ""}`;
+document.getElementById("orbital-catalog").innerHTML = orbitalGroups.map(([title, ...rows]) => `
+    <section class="orbital-family">
+        <h3>${title}</h3>
+        ${rows.map(row => `
+            <div class="orbital-grid" aria-label="${title}" style="--columns:${row.length}">
+                ${row.map(key => `
+                    <button type="button" class="orbital-choice" data-orbital="${key}" aria-pressed="false">
+                        <span class="orbital-preview" aria-hidden="true" style="background-position: ${orbitalKeys.indexOf(key)*100/(orbitalKeys.length-1)}% center"></span>
+                        <span class="orbital-symbol">${orbitalNotation(OrbitalLab.catalog[key])}</span>
+                    </button>`).join("")}
+            </div>`).join("")}
+    </section>`).join("");
 
-// ★ 優化：支援 Retina/High-DPI 螢幕，解決模糊問題
-function ensureCanvasLayer() {
-    const viewport = document.getElementById('viewport');
-    let canvas = document.getElementById('orbital-canvas');
-    if (!canvas) {
-        canvas = document.createElement('canvas');
-        canvas.id = 'orbital-canvas';
-        canvas.style.position = 'absolute';
-        canvas.style.top = '0';
-        canvas.style.left = '0';
-        canvas.style.width = '100%';
-        canvas.style.height = '100%';
-        canvas.style.pointerEvents = 'none';
-        canvas.style.zIndex = '10';
-        viewport.appendChild(canvas);
-    }
-
-    // 取得裝置像素比
-    const dpr = window.devicePixelRatio || 1;
-    const rect = viewport.getBoundingClientRect();
-    const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-
-    // [核心修復] 手機版增加容錯值 (threshold)，防止捲動時寬高微變導致畫布每幀重置
-    const threshold = isMobileDevice ? 5 : 1;
-
-    if (Math.abs(canvas.width - rect.width * dpr) > threshold ||
-        Math.abs(canvas.height - rect.height * dpr) > threshold) {
-
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-        canvas.dpr = dpr; // 儲存 dpr 給 renderOrbitals 使用
-    }
-    return canvas;
+const orbitalButtons = orbitalControls.querySelectorAll(".orbital-choice");
+function syncOrbitalControls() {
+    orbitalButtons.forEach(button => button.setAttribute("aria-pressed", button.dataset.orbital === window.currentOrbitalType));
+    const model = OrbitalLab.catalog[window.currentOrbitalType];
+    const hasNodes = !model || Boolean(model.planes.length || model.cone);
+    orbitalReset.disabled = !model;
+    orbitalToggle.disabled = !hasNodes;
+    orbitalToggle.setAttribute("aria-pressed", hasNodes && showOrbitalNodes);
+    orbitalToggle.querySelector(".orbital-tool-state").textContent = hasNodes ? (showOrbitalNodes ? "開啟" : "關閉") : "無";
+    orbitalToggle.title = hasNodes ? "顯示或隱藏波函數為零的節面" : "1s 軌域沒有節面";
 }
 
-// 2. 軌域數據配置
-const ORBITAL_DATA = {
-    "s":  { sphere: {r:80, color:"blue"}, planes:[], label:"1s" },
-
-    "px": { lobes: [{e:[160,0,0],color:"blue"}, {e:[-160,0,0],color:"orange"}], planes:[{type:'yz'}], label:"2px" },
-    "py": { lobes: [{e:[0,160,0],color:"blue"}, {e:[0,-160,0],color:"orange"}], planes:[{type:'xz'}], label:"2py" },
-    "pz": { lobes: [{e:[0,0,160],color:"blue"}, {e:[0,0,-160],color:"orange"}], planes:[{type:'xy'}], label:"2pz" },
-
-    "dxy": { lobes: [{e:[110,110,0],color:"blue"}, {e:[-110,-110,0],color:"blue"}, {e:[-110,110,0],color:"orange"}, {e:[110,-110,0],color:"orange"}], planes:[{type:'xz'},{type:'yz'}], label:"3dxy" },
-    "dyz": { lobes: [{e:[0,110,110],color:"blue"}, {e:[0,-110,-110],color:"blue"}, {e:[0,-110,110],color:"orange"}, {e:[0,110,-110],color:"orange"}], planes:[{type:'xy'},{type:'xz'}], label:"3dyz" },
-    "dxz": { lobes: [{e:[110,0,110],color:"blue"}, {e:[-110,0,-110],color:"blue"}, {e:[-110,0,110],color:"orange"}, {e:[110,0,-110],color:"orange"}], planes:[{type:'xy'},{type:'yz'}], label:"3dxz" },
-    "dx2-y2": { lobes: [{e:[150,0,0],color:"blue"}, {e:[-150,0,0],color:"blue"}, {e:[0,150,0],color:"orange"}, {e:[0,-150,0],color:"orange"}], planes:[{type:'custom',v:[{x:80,y:80,z:80},{x:-80,y:-80,z:80},{x:-80,y:-80,z:-80},{x:80,y:80,z:-80}]},{type:'custom',v:[{x:80,y:-80,z:80},{x:-80,y:80,z:80},{x:-80,y:80,z:-80},{x:80,y:-80,z:-80}]}], label: "3dx²-y²" },
-    "dz2": { lobes: [{e:[0,0,150],color:"blue"}, {e:[0,0,-150],color:"blue"}], torus:{r:80,color:"orange"}, planes:[], label:"3dz²" },
-
-    // --- f 軌域 (Cube Set) ---
-    // 特徵：兩個主花瓣 + 兩個環 (Double Torus)
-    "fz3": {
-        lobes: [{e:[0,0,160],color:"blue"}, {e:[0,0,-160],color:"orange"}],
-        tori: [{r:55, color:"orange", offset:25, normal:[0,0,1]}, {r:55, color:"blue", offset:-25, normal:[0,0,1]}],
-        label: "4fz³"
-    },
-    "fx3": {
-        lobes: [{e:[160,0,0],color:"blue"}, {e:[-160,0,0],color:"orange"}],
-        tori: [{r:55, color:"orange", offset:25, normal:[1,0,0]}, {r:55, color:"blue", offset:-25, normal:[1,0,0]}],
-        label: "4fx³"
-    },
-    "fy3": {
-        lobes: [{e:[0,160,0],color:"blue"}, {e:[0,-160,0],color:"orange"}],
-        tori: [{r:55, color:"orange", offset:25, normal:[0,1,0]}, {r:55, color:"blue", offset:-25, normal:[0,1,0]}],
-        label: "4fy³"
-    },
-
-    // --- f 軌域 (General Set) ---
-    // 特徵：8 個花瓣指向立方體的角落
-    "fxyz": {
-        lobes: [
-            {e:[100,100,100],color:"blue"}, {e:[-100,-100,100],color:"blue"}, {e:[-100,100,-100],color:"blue"}, {e:[100,-100,-100],color:"blue"},
-            {e:[-100,-100,-100],color:"orange"}, {e:[100,100,-100],color:"orange"}, {e:[100,-100,100],color:"orange"}, {e:[-100,100,100],color:"orange"}
-        ],
-        label: "4fxyz"
-    },
-    // 下面三個形狀類似 xyz 但旋轉 45 度，我們用 8 個花瓣模擬圖中的樣子
-    "f_z_x2y2": {
-        lobes: [
-            {e:[120,0,80],color:"blue"}, {e:[-120,0,80],color:"blue"}, {e:[0,120,-80],color:"blue"}, {e:[0,-120,-80],color:"blue"},
-            {e:[0,120,80],color:"orange"}, {e:[0,-120,80],color:"orange"}, {e:[120,0,-80],color:"orange"}, {e:[-120,0,-80],color:"orange"}
-        ],
-        label: "4fz(x²-y²)"
-    },
-    "f_x_z2y2": {
-        lobes: [
-            {e:[80,120,0],color:"blue"}, {e:[80,-120,0],color:"blue"}, {e:[-80,0,120],color:"blue"}, {e:[-80,0,-120],color:"blue"},
-            {e:[80,0,120],color:"orange"}, {e:[80,0,-120],color:"orange"}, {e:[-80,120,0],color:"orange"}, {e:[-80,-120,0],color:"orange"}
-        ],
-        label: "4fx(z²-y²)"
-    },
-    "f_y_z2x2": {
-        lobes: [
-            {e:[0,80,120],color:"blue"}, {e:[0,80,-120],color:"blue"}, {e:[120,-80,0],color:"blue"}, {e:[-120,-80,0],color:"blue"},
-            {e:[120,80,0],color:"orange"}, {e:[-120,80,0],color:"orange"}, {e:[0,-80,120],color:"orange"}, {e:[0,-80,-120],color:"orange"}
-        ],
-        label: "4fy(z²-x²)"
-    }
-};
-
-// 3. UI 初始化
-function initOrbitalUI() {
-    const container = document.getElementById('orbital-mount-point');
-    if(!container) return;
-
-    // 直接將按鈕組注入到紫色「其他擴充功能」內部的掛載點
-    container.innerHTML = `
-        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(139, 92, 246, 0.3);">
-            <div style="font-weight: bold; color: #a78bfa; margin-bottom: 10px; font-size: 0.9rem; border-left: 3px solid #8b5cf6; padding-left: 8px;">
-                💠 原子軌域模型選擇
-            </div>
-            <div class="orbital-btn-group" style="grid-template-columns: repeat(4, 1fr);">
-                <button class="orb-btn" onclick="loadOrbital('s')">s</button>
-                <button class="orb-btn" onclick="loadOrbital('px')">p<sub>x</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('py')">p<sub>y</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('pz')">p<sub>z</sub></button>
-            </div>
-            <div class="orbital-btn-group" style="grid-template-columns: repeat(5, 1fr);">
-                <button class="orb-btn" onclick="loadOrbital('dxy')">d<sub>xy</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('dyz')">d<sub>yz</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('dxz')">d<sub>xz</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('dx2-y2')">d<sub>x²-y²</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('dz2')">d<sub>z²</sub></button>
-            </div>
-            <div style="font-size:0.75rem; color:rgba(255,255,255,0.4); margin:5px 0 5px 2px;">f 軌域系列:</div>
-            <div class="orbital-btn-group" style="grid-template-columns: repeat(4, 1fr); margin-bottom:5px;">
-                <button class="orb-btn" onclick="loadOrbital('fz3')">f<sub>z³</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('fx3')">f<sub>x³</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('fy3')">f<sub>y³</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('fxyz')">f<sub>xyz</sub></button>
-            </div>
-            <div class="orbital-btn-group" style="grid-template-columns: repeat(3, 1fr); margin-bottom:12px;">
-                <button class="orb-btn" onclick="loadOrbital('f_z_x2y2')">f<sub>z(x²-y²)</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('f_x_z2y2')">f<sub>x(z²-y²)</sub></button>
-                <button class="orb-btn" onclick="loadOrbital('f_y_z2x2')">f<sub>y(z²-x²)</sub></button>
-            </div>
-            <button id="btn-toggle-plane" class="control-button plane-toggle active" style="width:100%; border-radius:12px; height:36px;" onclick="togglePlanes()">顯示節面: ON</button>
-        </div>
-    `;
+function resetOrbitalView() {
+    stopOrbitalCoast();
+    currentMatrix = OrbitalLab.home.slice();
+    panOffset = { x: 0, y: 0 };
+    scale = 1;
+    rotVelocity = { x: 0, y: 0, z: 0 };
+    renderOrbitals();
 }
 
-// 4. 純電子雲生成引擎 (高密度動態版)
-function generateCloudPoints(type) {
-
-
-    const data = ORBITAL_DATA[type];
-    const points = [];
-    // [修正] 確保移動端偵測邏輯在函式內
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    const DOT_COUNT = isMobile ? 3500 : 20000;
-
-    // 輔助：加入隨機動畫參數
-    const createPoint = (x, y, z, color) => ({
-        x, y, z, color,
-        // [新增] 每個粒子獨立的顫動參數
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.002 + Math.random() * 0.004
-    });
-
-    const addLobePoints = (baseV, color, count) => {
-        const len = Math.sqrt(baseV[0]**2 + baseV[1]**2 + baseV[2]**2) || 1;
-        const dx = baseV[0]/len, dy = baseV[1]/len, dz = baseV[2]/len;
-
-        let tx = 0, ty = 1, tz = 0;
-        if (Math.abs(dx) < 0.1 && Math.abs(dz) < 0.1) { tx=1; ty=0; tz=0; }
-        let ux = dy*tz - dz*ty, uy = dz*tx - dx*tz, uz = dx*ty - dy*tx;
-        const uLen = Math.sqrt(ux*ux + uy*uy + uz*uz);
-        ux/=uLen; uy/=uLen; uz/=uLen;
-        let wx = dy*uz - dz*uy, wy = dz*ux - dx*uz, wz = dx*uy - dy*ux;
-
-        for(let i=0; i<count; i++) {
-            let d = Math.pow(Math.random(), 0.7);
-            const dist = d * 160;
-            // 讓花瓣稍微收斂一點，形狀更銳利
-            let r = Math.sin(d * Math.PI) * 38;
-            r *= Math.sqrt(Math.random());
-            const theta = Math.random() * Math.PI * 2;
-            const rc = r * Math.cos(theta);
-            const rs = r * Math.sin(theta);
-
-            points.push(createPoint(
-                dist * dx + rc * ux + rs * wx,
-                dist * dy + rc * uy + rs * wy,
-                dist * dz + rc * uz + rs * wz,
-                color
-            ));
-        }
-    };
-
-    // s 軌域
-    if (data.sphere) {
-        for(let i=0; i<DOT_COUNT; i++) {
-            const theta = Math.random() * Math.PI * 2;
-            const phi = Math.acos(2 * Math.random() - 1);
-            let r = 80 * Math.pow(Math.random(), 1/3);
-            if (Math.random() > 0.6) r = 80 * Math.abs(generateGaussian()) * 0.6;
-
-            points.push(createPoint(
-                r * Math.sin(phi) * Math.cos(theta),
-                r * Math.sin(phi) * Math.sin(theta),
-                r * Math.cos(phi),
-                "#38bdf8"
-            ));
-        }
-    }
-
-    // p, d, f 軌域 (花瓣)
-    if (data.lobes) {
-        const countPerLobe = Math.floor(DOT_COUNT / data.lobes.length);
-        data.lobes.forEach(lobe => {
-            const color = (lobe.color === 'blue') ? "#38bdf8" : "#fbbf24";
-            addLobePoints(lobe.e, color, countPerLobe);
-        });
-    }
-
-    // d 軌域 (單環)
-    if (data.torus) {
-        const ringCount = 2500; // [修改] 增加環的密度
-        const color = (data.torus.color === 'blue') ? "#38bdf8" : "#fbbf24";
-        for(let i=0; i<ringCount; i++) {
-            const theta = Math.random() * Math.PI * 2;
-            const ringR = 60 + (generateGaussian()) * 10;
-            const tubeH = (Math.random() - 0.5) * 20;
-
-            points.push(createPoint(
-                ringR * Math.cos(theta),
-                ringR * Math.sin(theta),
-                tubeH,
-                color
-            ));
-        }
-    }
-
-    // f 軌域 (多重環)
-    if (data.tori) {
-        const ringCount = 2000; // [修改] 增加環的密度
-        data.tori.forEach(torus => {
-            const color = (torus.color === 'blue') ? "#38bdf8" : "#fbbf24";
-            let nx = torus.normal[0], ny = torus.normal[1], nz = torus.normal[2];
-            let len = Math.sqrt(nx*nx + ny*ny + nz*nz);
-            nx/=len; ny/=len; nz/=len;
-
-            let tx = 0, ty = 1, tz = 0;
-            if (Math.abs(nx) < 0.1 && Math.abs(nz) < 0.1) { tx=1; ty=0; tz=0; }
-            let ux = ny*tz - nz*ty, uy = nz*tx - nx*tz, uz = nx*ty - ny*tx;
-            let uLen = Math.sqrt(ux*ux + uy*uy + uz*uz);
-            ux/=uLen; uy/=uLen; uz/=uLen;
-            let vx = ny*uz - nz*uy, vy = nz*ux - nx*uz, vz = nx*uy - ny*ux;
-
-            for(let i=0; i<ringCount; i++) {
-                const theta = Math.random() * Math.PI * 2;
-                const rBase = torus.r || 50;
-                const ringR = rBase + (generateGaussian()) * 8;
-                const tubeH = (Math.random() - 0.5) * 15 + (torus.offset || 0);
-
-                let px = ringR * Math.cos(theta);
-                let py = ringR * Math.sin(theta);
-                let pz = tubeH;
-
-                points.push(createPoint(
-                    px * ux + py * vx + pz * nx,
-                    px * uy + py * vy + pz * ny,
-                    px * uz + py * vz + pz * nz,
-                    color
-                ));
-            }
-        });
-    }
-
-    return points;
-}
-
-function generateGaussian() {
-    let u = 0, v = 0;
-    while(u === 0) u = Math.random();
-    while(v === 0) v = Math.random();
-    return Math.sqrt( -2.0 * Math.log( u ) ) * Math.cos( 2.0 * Math.PI * v );
-}
-
-// 5. 渲染迴圈 (加入微幅抖動動畫)
 function renderOrbitals() {
-    const sceneRoot = document.getElementById("scene-root");
-    sceneRoot.innerHTML = "";
+    if (!orbitalRenderer) return;
+    const width = viewport.clientWidth, height = viewport.clientHeight;
+    if (!width || !height) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, window.isPerformanceMode ? 1 : 2);
+    const panelBounds = (width <= 768 || document.body.classList.contains("simulate-mobile")) ? orbitalPanel.getBoundingClientRect() : null;
+    const mobileSheet = panelBounds && panelBounds.width > .85 * width && panelBounds.top > 1;
+    const visibleHeight = mobileSheet ? Math.max(.48 * height, Math.min(height, panelBounds.top)) : height;
+    const key = window.currentOrbitalType;
+    const moving = isDragging || orbitalMotion.end > 0;
+    const frame = [width, height, visibleHeight, ratio, currentMatrix, scale, panOffset.x, panOffset.y, key, showOrbitalNodes, moving];
+    if (orbitalLastFrame && frame.every((value, i) => value === orbitalLastFrame[i])) return;
+    orbitalLastFrame = frame;
 
-    const canvas = ensureCanvasLayer();
-    const ctx = canvas.getContext('2d');
-    const dpr = canvas.dpr || 1;
-    const time = performance.now(); // 取得當前時間
-
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.scale(dpr, dpr);
-    ctx.translate(canvas.width / dpr / 2, canvas.height / dpr / 2);
-
-    if(!currentMolecule || !currentMolecule.renderObjects) return;
-
-    // 繪製電子雲
-    if (currentMolecule.cloudPoints) {
-        const projected = [];
-
-        // 投影時加入微幅抖動
-        currentMolecule.cloudPoints.forEach(p => {
-            // [新增] 根據時間與相位計算偏移量 (Jitter)
-            // 範圍約 +/- 1.5 單位，製造 "電子不確定性" 的感覺
-            const jitterX = Math.cos(time * p.speed + p.phase) * 1.5;
-            const jitterY = Math.sin(time * p.speed + p.phase) * 1.5;
-            const jitterZ = Math.sin(time * p.speed * 1.3 + p.phase) * 1.5;
-
-            // 將偏移量加到原始座標
-            const proj = project({
-                x: p.x + jitterX,
-                y: p.y + jitterY,
-                z: p.z + jitterZ
-            });
-
-            if (proj.scale > 0) {
-                projected.push({ ...proj, color: p.color });
-            }
-        });
-
-        // 繪圖設定
-        ctx.globalCompositeOperation = 'lighter'; // 讓重疊處發光
-
-        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-        projected.forEach(p => {
-            // [優化] 手機版點數少，所以點要變大 (1.5倍)，透明度要增加 (0.7)
-            const size = (isMobile ? 1.5 : 1.1) * p.scale;
-            ctx.fillStyle = p.color;
-            ctx.globalAlpha = isMobile ? 0.7 : 0.25;
-
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
-            ctx.fill();
-        });
-
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1.0;
-    }
-
-    // 繪製 SVG 輔助線 (節面與軸) - 保持不變
-    const renderList = [];
-    currentMolecule.renderObjects.forEach(obj => {
-        if (obj.type === 'axisVector') {
-            const pStart = project(obj.start); const pEnd = project(obj.end);
-            renderList.push({ type:'axisVector', z:(pStart.z+pEnd.z)/2, pStart, pEnd, label:obj.label, scale:pStart.scale });
-        } else if (obj.type === 'plane' && showNodalPlanes) {
-             const poly = (function(t,v){
-                const s=100; if(v)return v;
-                if(t==='xy')return[{x:s,y:s,z:0},{x:-s,y:s,z:0},{x:-s,y:-s,z:0},{x:s,y:-s,z:0}];
-                if(t==='yz')return[{x:0,y:s,z:s},{x:0,y:-s,z:s},{x:0,y:-s,z:-s},{x:0,y:s,z:-s}];
-                if(t==='xz')return[{x:s,y:0,z:s},{x:s,y:0,z:-s},{x:-s,y:0,z:-s},{x:-s,y:0,z:s}]; return [];
-            })(obj.planeType, obj.customV);
-            const proj = poly.map(p => project(p));
-            renderList.push({ type:'plane', z:proj.reduce((s,p)=>s+p.z,0)/proj.length, points:proj });
-        }
-    });
-
-    renderList.sort((a,b) => a.z - b.z).forEach(obj => {
-        if (obj.type === "plane") drawPlane(obj, sceneRoot);
-        else if (obj.type === "axisVector") drawAxisVectorInSVG(obj, sceneRoot);
-    });
+    const camera = {
+        width, height,
+        matrix: currentMatrix,
+        x: width / 2 + panOffset.x,
+        y: visibleHeight * (mobileSheet ? .58 : .51) + panOffset.y,
+        size: Math.min(width, visibleHeight) * (mobileSheet ? .27 : .29) * scale,
+        ratio,
+        moving,
+        showNodes: showOrbitalNodes
+    };
+    orbitalRenderer.render(key, camera);
 }
 
-// 6. SVG 輔助繪圖函數
-function drawPlane(plane, root) {
-    let pts=""; plane.points.forEach(p=>{pts+=`${p.x},${p.y} `});
-    const p=document.createElementNS("http://www.w3.org/2000/svg","polygon"); p.setAttribute("points",pts);
-    p.setAttribute("fill","rgba(255,255,255,0.1)"); p.setAttribute("stroke","rgba(255,255,255,0.3)");
-    root.appendChild(p);
+function setupOrbitalRenderer() {
+    orbitalRenderer = OrbitalLab.createRenderer(orbitalCanvas);
+    orbitalStatus.hidden = Boolean(orbitalRenderer);
+    orbitalStatus.textContent = orbitalRenderer ? "" : "瀏覽器目前無法使用 Canvas 2D。";
 }
 
-function drawAxisVectorInSVG(axis, root) {
-    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    const x1 = axis.pStart.x; const y1 = axis.pStart.y;
-    const x2 = axis.pEnd.x;   const y2 = axis.pEnd.y;
-    const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
-    l.setAttribute("stroke", "#9ca3af"); l.setAttribute("stroke-width", 2);
-    g.appendChild(l);
-    if (axis.label) {
-        const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        t.setAttribute("x", x2 + (x2-x1)*0.1); t.setAttribute("y", y2 + (y2-y1)*0.1);
-        t.textContent = axis.label; t.setAttribute("fill", "white"); t.setAttribute("font-size", 14);
-        g.appendChild(t);
-    }
-    root.appendChild(g);
-}
-
-// 7. 系統掛載
-window.renderScene = function(time) {
-    if (window.currentOrbitalMode) renderOrbitals();
-    else {
-        const canvas = document.getElementById('orbital-canvas');
-        if (canvas) {
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-        window._nativeRenderScene(time);
-    }
-};
-
-window.loadMolecule = function(key, variant) {
-    // [修正] 1. 強制關閉軌域模式
-    window.currentOrbitalMode = false;
-    window.currentOrbitalType = null;
-
-    // [修正] 2. 清除軌域 Canvas 畫面 (避免殘留)
-    const canvas = document.getElementById('orbital-canvas');
-    if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-
-    // [修正] 3. 移除按鈕活性狀態
-    document.querySelectorAll('.orb-btn').forEach(b => b.classList.remove('active'));
-
-    // 執行原本的載入邏輯
-    window._nativeLoadMolecule(key, variant);
-};
-
-
-
-window.loadOrbital = function(type) {
-    window.currentOrbitalMode = true;
-    window.currentOrbitalType = type;
-    document.querySelectorAll('.orb-btn').forEach(b => b.classList.remove('active'));
-    const targetBtn = document.querySelector(`button[onclick="loadOrbital('${type}')"]`);
-    if(targetBtn) targetBtn.classList.add('active');
-
-    const data = ORBITAL_DATA[type];
-    let objs = [];
-
-    objs.push({ type:'axisVector', start:{x:-AXIS_LEN,y:0,z:0}, end:{x:AXIS_LEN,y:0,z:0}, label:'x' });
-    objs.push({ type:'axisVector', start:{x:0,y:-AXIS_LEN,z:0}, end:{x:0,y:AXIS_LEN,z:0}, label:'y' });
-    objs.push({ type:'axisVector', start:{x:0,y:0,z:-AXIS_LEN}, end:{x:0,y:0,z:AXIS_LEN}, label:'z' });
-
-    if (showNodalPlanes && data.planes) data.planes.forEach(p => objs.push({ type:'plane', planeType:p.type, customV:p.v }));
-
-    currentMolecule = { fullKey:`Orbital|${data.label}`, renderObjects:objs, bonds3D:[] };
-    currentMolecule.cloudPoints = generateCloudPoints(type);
-
-    const n = document.getElementById('info-name'); if(n) n.textContent = `軌域: ${data.label}`;
-    const f = document.getElementById('info-formula'); if(f) f.innerHTML = "";
-
-    renderScene();
-};
-
-window.togglePlanes = function() {
-    showNodalPlanes = !showNodalPlanes;
-    const btn = document.getElementById('btn-toggle-plane');
-    if(btn) {
-        btn.textContent = `顯示節面: ${showNodalPlanes?"ON":"OFF"}`;
-        btn.classList.toggle('active', showNodalPlanes);
-    }
-    if(currentOrbitalMode && currentOrbitalType) loadOrbital(currentOrbitalType);
-};
-
-
-
-// ==========================================
-// [系統修復] 解決軌域重疊問題 & 確保畫面清除
-// ==========================================
-
-// 1. 覆寫渲染迴圈：確保非軌域模式下，每一幀都強制清空 Canvas
-window.renderScene = function(time) {
-    if (window.currentOrbitalMode) {
-        // 如果是軌域模式，執行軌域渲染
-        renderOrbitals();
+function loadOrbital(key) {
+    const model = OrbitalLab.catalog[key];
+    if (!Object.hasOwn(OrbitalLab.catalog, key)) return;
+    if (!window.currentOrbitalMode) {
+        moleculeCamera = { matrix: currentMatrix, scale, pan: panOffset };
+        window.currentOrbitalMode = true;
+        orbitalLayer.hidden = false;
+        viewport.classList.add("orbital-view-active");
+        if (orbitalRenderer === undefined) setupOrbitalRenderer();
+        window.currentOrbitalType = key;
+        resetOrbitalView();
     } else {
-        // 如果是普通分子模式
-        const canvas = document.getElementById('orbital-canvas');
-        if (canvas) {
-            const ctx = canvas.getContext('2d');
-            // ★關鍵修正：清除前必須重置矩陣 (Reset Transform)
-            // 否則 clearRect 只會清除偏移後的區域，導致畫面殘留
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-        // 呼叫原本的 SVG 渲染
-        window._nativeRenderScene(time);
+        window.currentOrbitalType = key;
+        renderOrbitals();
     }
+    document.getElementById("info-formula").innerHTML = orbitalNotation(model);
+    document.getElementById("info-name").textContent = "氫原子波函數等值面";
+    syncOrbitalControls();
 };
 
-// 2. 覆寫載入函式：切換分子時，立即重置狀態
-window.loadMolecule = function(key, variant) {
-    // 關閉軌域旗標
-    window.currentOrbitalMode = false;
-    window.currentOrbitalType = null;
-
-    // 立即清除 Canvas (雙重保險)
-    const canvas = document.getElementById('orbital-canvas');
-    if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(1, 0, 0, 1, 0, 0); // 重置矩陣
-        ctx.clearRect(0, 0, canvas.width, canvas.height); // 清空
-    }
-
-    // 移除按鈕活性
-    document.querySelectorAll('.orb-btn').forEach(b => b.classList.remove('active'));
-
-    // 執行原始載入
-    window._nativeLoadMolecule(key, variant);
+function togglePlanes() {
+    if (orbitalToggle.disabled) return;
+    showOrbitalNodes = !showOrbitalNodes;
+    syncOrbitalControls();
+    if (window.currentOrbitalMode) renderOrbitals();
 };
 
+orbitalButtons.forEach(button => button.addEventListener("click", () => loadOrbital(button.dataset.orbital)));
+orbitalToggle.addEventListener("click", togglePlanes);
+orbitalReset.addEventListener("click", resetOrbitalView);
 let isFortuneRevealed = false;
 
 function openFortuneModal() {
