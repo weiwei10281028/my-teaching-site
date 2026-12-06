@@ -9184,7 +9184,9 @@ function setupInteractions() {
                 const blend = 1 - Math.exp(-interval / 18);
                 const rotationSpeed = 1.2;
                 if (selectedOrbitalAxis) {
-                    const direction = dx - dy;
+                    // Match the molecular viewer's screen-space mapping while
+                    // rotating around the selected orbital-local axis.
+                    const direction = selectedOrbitalAxis === "X" ? dy : dx;
                     orbitalMotion.vaxis += (direction * sensitivity * rotationSpeed / interval - orbitalMotion.vaxis) * blend;
                     orbitalMotion.vx = orbitalMotion.vy = 0;
                     orbitalMotion.lastInput = now;
