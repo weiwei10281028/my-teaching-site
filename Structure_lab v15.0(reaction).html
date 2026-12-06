@@ -9177,10 +9177,11 @@ function setupInteractions() {
                 const now = performance.now();
                 const interval = Math.max(1, now - orbitalMotion.lastInput);
                 const blend = 1 - Math.exp(-interval / 18);
-                orbitalMotion.vx += (dx * sensitivity / interval - orbitalMotion.vx) * blend;
-                orbitalMotion.vy += (dy * sensitivity / interval - orbitalMotion.vy) * blend;
+                const rotationSpeed = 1.2;
+                orbitalMotion.vx += (dx * sensitivity * rotationSpeed / interval - orbitalMotion.vx) * blend;
+                orbitalMotion.vy += (dy * sensitivity * rotationSpeed / interval - orbitalMotion.vy) * blend;
                 orbitalMotion.lastInput = now;
-                applyRotation(dx * sensitivity, dy * sensitivity, 0);
+                applyRotation(dx * sensitivity * rotationSpeed, dy * sensitivity * rotationSpeed, 0);
                 lastMouse = { x, y };
                 return;
             }
