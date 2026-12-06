@@ -1760,12 +1760,13 @@
     visibility: hidden;
     opacity: 0;
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(2, 6, 23, 0.95); /* 深黑背景 */
-    backdrop-filter: blur(8px);
+    background: rgba(2, 6, 23, 0.96);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     z-index: 300;
     display: flex;
     justify-content: center; align-items: center; flex-direction: column;
-    transition: opacity 0.4s ease, visibility 0.4s;
+    transition: opacity 0.18s ease, visibility 0.18s;
 }
 
 /* 顯示狀態 */
@@ -1786,13 +1787,14 @@
     position: relative;
     width: 100%; height: 100%;
     text-align: center;
-    transition: transform 3.0s cubic-bezier(0.19, 1, 0.22, 1);
+    transition: transform 1.15s cubic-bezier(0.19, 1, 0.22, 1);
     transform-style: preserve-3d;
+    will-change: transform;
 }
 
-/* 優化：改為轉 3圈半 (1260度)，原本是轉太多圈了 */
+/* 以較短的 1.5 圈翻牌，減少等待並保留翻轉揭示效果。 */
 .fortune-card-container.flipped .fortune-card-inner {
-    transform: rotateY(900deg);
+    transform: rotateY(540deg);
 }
 
 .fortune-card-front, .fortune-card-back {
@@ -10692,29 +10694,16 @@ let isFortuneRevealed = false;
 function openFortuneModal() {
     const modal = document.getElementById('fortune-modal');
     const card = document.getElementById('fortune-card');
-    const inner = document.querySelector('.fortune-card-inner'); // 抓取內部旋轉層
+    const inner = card?.querySelector('.fortune-card-inner');
     if (!modal || !card || !inner) return;
 
-    // 1. 顯示 Modal
+    // 隱藏時重置卡片；用畫格排程恢復翻轉動畫，避免同步強制整頁 reflow。
+    inner.style.transition = 'none';
+    card.classList.remove('flipped');
+    const resultDiv = document.getElementById('fortune-result');
+    if (resultDiv) resultDiv.replaceChildren();
     modal.classList.add('show');
-
-    // 2. ★關鍵修正：瞬間切斷動畫，強制重置★
-    // 這樣關掉再打開時，才不會看到它還在轉
-    inner.style.transition = 'none'; // 暫時關閉動畫效果
-    card.classList.remove('flipped'); // 移除翻轉狀態
-
-    // 3. 強制瀏覽器「讀取」一次狀態 (Reflow)，讓它意識到動畫被關了
-    void card.offsetWidth;
-
-    // 4. 恢復動畫效果，等待下一次點擊
-    inner.style.transition = '';
-
-    // 5. 清空背面文字
-    setTimeout(() => {
-        const resultDiv = document.getElementById('fortune-result');
-        if(resultDiv) resultDiv.innerHTML = '';
-    }, 100);
-
+    requestAnimationFrame(() => requestAnimationFrame(() => inner.style.removeProperty('transition')));
     isFortuneRevealed = false;
 }
 
@@ -10729,8 +10718,10 @@ function closeFortuneModal() {
 //每日運勢操作邏輯
 function revealFortune() {
     if (isFortuneRevealed) return;
+    const card = document.getElementById('fortune-card');
+    const container = document.getElementById('fortune-result');
+    if (!card || !container) return;
     isFortuneRevealed = true;
-    document.getElementById('fortune-card').classList.add('flipped');
 
     // 1. 抽取邏輯 (修正版：台灣早上 8 點重置)
     const ENABLE_DAILY_LIMIT = true;
@@ -10798,16 +10789,15 @@ function revealFortune() {
             <div class="lucky-desc">${lucky.reason}</div>
         </div>`;
 
-    // 4. 延遲顯示
-    setTimeout(() => {
-        const container = document.getElementById('fortune-result');
-        if (container) {
-
-
-            container.style.opacity = 0; container.innerHTML = resultHtml;
-            requestAnimationFrame(() => { container.style.transition = 'opacity 0.5s ease'; container.style.opacity = 1; });
-        }
-    }, 1500);
+    // 先填入背面資料，再在下一個畫格開始翻牌，不再讓點擊空等 1.5 秒。
+    container.style.transition = 'none';
+    container.style.opacity = 0;
+    container.innerHTML = resultHtml;
+    requestAnimationFrame(() => {
+        container.style.transition = 'opacity 0.25s ease';
+        container.style.opacity = 1;
+        card.classList.add('flipped');
+    });
 }
 /**
  * 奶茶色系全螢幕彈窗邏輯
