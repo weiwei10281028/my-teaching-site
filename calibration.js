@@ -1794,7 +1794,6 @@ function generatePeriodicProfileDeck(typeDeck, mode) {
 
 // 獨立的牌組生成函式
 window._generateTypeDeck = function(diff, total) {
-    const restrictedTypes = [5, 14];
     const typePools = {
         1: [0, 1, 2, 4, 5, 6, 10, 14],
         2: [3, 6, 7, 8, 9, 10, 11, 14, 15],
@@ -1869,21 +1868,9 @@ window._generateTypeDeck = function(diff, total) {
         return deck;
     }
 
-    const restrictedInPool = types.filter(t => restrictedTypes.includes(t));
-    const normalTypes = types.filter(t => !restrictedTypes.includes(t));
     let deck = [];
-    restrictedInPool.forEach(t => deck.push(t));
-    const remainingTotal = total - restrictedInPool.length;
-    if (remainingTotal > 0 && normalTypes.length > 0) {
-        const typesPerQuestion = Math.floor(remainingTotal / normalTypes.length);
-        const remainder = remainingTotal % normalTypes.length;
-        normalTypes.forEach(t => { for (let i = 0; i < typesPerQuestion; i++) deck.push(t); });
-        const shuffledTypes = calibrationShuffle(normalTypes);
-        for (let i = 0; i < remainder; i++) deck.push(shuffledTypes[i]);
-    }
-    for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
+    while (deck.length < total && types.length) {
+        deck.push(...calibrationShuffle(types).slice(0, total - deck.length));
     }
     for (let i = 0; i < deck.length - 1; i++) {
         if (deck[i] === deck[i+1]) {
@@ -7120,7 +7107,7 @@ window.CALIBRATION_EXTENSION_ENGINE = (() => {
     function buildSalts(subtype) {
         const out = [];
         const facts = (DATA().salts || []).filter(x => !x.excludedFromUniquePH);
-        const behaviors = ['酸性', '弱鹼性', '鹼性', '中性'];
+        const behaviors = ['酸性', '中性', '鹼性'];
         const ions = unique(facts.flatMap(x => [x.cation, x.anion, x.activeIon]).filter(x => x && x !== '無'));
         facts.forEach(item => {
             if (subtype === 'salt') {
@@ -7155,7 +7142,7 @@ window.CALIBRATION_EXTENSION_ENGINE = (() => {
                     misconception: '區分水解產物與原本存在的旁觀離子；酸性水解增加 H₃O⁺，鹼性水解增加 OH⁻。'
                 });
                 const correctIon = active ? item.activeIon : '無顯著水解離子';
-                const ionOptions = [...ions, '無顯著水解離子'];
+                const ionOptions = [...new Set([item.cation, item.anion, '兩者皆會水解', '無顯著水解離子'])];
                 addStyled(out, {
                     template: 'salt-active-ion', factId: item.id, answer: correctIon,
                     distractors: ionOptions, type: '離子水解｜判別反應粒子', displayMode: 'ion',
@@ -8068,7 +8055,7 @@ window.CALIBRATION_EXTENSION_ENGINE = (() => {
             {id:'iso-2e',species:['H⁻','He','Li⁺'],rule:'三種粒子皆有 2 個電子；核電荷越大，半徑越小。'}
         ];
         if (subtype === 'isoelectronicRadius') isoelectronic.forEach(fact => {
-            const largeToSmall = fact.species.slice().reverse();
+            const largeToSmall = fact.species.slice();
             addComparison(out, {
                 template:'isoelectronic-largest-radius', factId:fact.id, answer:fact.species[0], distractors:fact.species.slice(1),
                 type:'等電子粒子｜半徑比較', basis:fact.rule,
@@ -8196,7 +8183,7 @@ window.CALIBRATION_EXTENSION_ENGINE = (() => {
                 basis:`${item.clue}這組特徵對應 ${item.ion}。`,
                 steps:`先辨認試劑與現象，再核對${item.ion}的特徵反應：${item.observation}`, conclusion:`可能含有的離子為 ${item.ion}。`,
                 misconception:'單一顏色可能不足以判斷；優先使用題目給出的試劑、沉澱溶解性與氣體檢驗等完整線索。'
-            }, [`某溶液出現以下現象：${item.clue}最可能含有哪一種離子？`, `觀察到「${item.observation}」，最合理的離子判斷為何？`, `依上述檢驗現象，待測溶液中最可能存在的離子是什麼？`]);
+            }, [`某溶液出現以下現象：${item.clue}最可能含有哪一種離子？`, `觀察到「${item.observation}」，最合理的離子判斷為何？`, `依這項檢驗結果，待測溶液中最可能存在的離子是什麼？`]);
         });
 
         const organicSeries = [
