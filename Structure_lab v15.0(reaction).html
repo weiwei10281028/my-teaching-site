@@ -3458,6 +3458,12 @@
         animation: none !important;
     }
 
+    #calibration-modal.calibration-theme .confirm-btn::before,
+    #calibration-modal.calibration-theme .confirm-btn::after {
+        display: none !important;
+        content: none !important;
+    }
+
     #calibration-modal.calibration-theme .confirm-btn.is-correct,
     #calibration-modal.calibration-theme .confirm-btn.is-wrong {
         border-color: var(--cal-v1-green) !important;
@@ -3468,12 +3474,19 @@
     #calibration-modal.calibration-theme #quiz-feedback {
         margin-top: 17px;
         padding: 13px 14px;
-        border: 1px solid var(--cal-v1-line);
-        background: var(--cal-v1-paper-soft);
+        border: 1px solid var(--cal-v1-line) !important;
+        border-radius: 0 !important;
+        background: var(--cal-v1-paper) !important;
         color: var(--cal-v1-ink-soft) !important;
         font-family: var(--cal-v1-sans);
         font-size: 12px;
         line-height: 1.7;
+        box-shadow: none !important;
+    }
+    #calibration-modal.calibration-theme #quiz-feedback * {
+        background-color: transparent !important;
+        color: inherit !important;
+        text-shadow: none !important;
     }
     #calibration-modal.calibration-theme #quiz-feedback .cal-explanation-line {
         display: block;
@@ -5450,6 +5463,11 @@ function formatChemLabel(str) {
         return base
             .replace(/<sub>/gi, '<sub class="chem-sub">')
             .replace(/<sup>/gi, '<sup class="chem-sup">') + statePart;
+    }
+    if (/\b(?:p?K)_w\b|\^/.test(base)) {
+        return base
+            .replace(/\b(p?K)_w\b/g, '$1<sub class="chem-sub">w</sub>')
+            .replace(/\^\(([^()]*)\)|\^([A-Za-z0-9+-]+)/g, (_, grouped, token) => `<sup class="chem-sup">${grouped ?? token}</sup>`) + statePart;
     }
     const subMap = "₀₁₂₃₄₅₆₇₈₉";
     const supDigit = "⁰¹²³⁴⁵⁶⁷⁸⁹";

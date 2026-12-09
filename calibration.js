@@ -2243,7 +2243,10 @@ const calibrationElementFormulaPattern = new RegExp(
 );
 
 function formatCalibrationChemistryText(text) {
-    return String(text || '').replace(/(10)([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, '$1<span class="cal-scientific-exponent">$2</span>').replace(
+    return String(text || '')
+        .replace(/\b(p?K)_w\b/g, '$1<sub class="chem-sub">w</sub>')
+        .replace(/\^\(([^()]*)\)|\^([A-Za-z0-9+-]+)/g, (_, grouped, token) => `<sup class="chem-sup">${grouped ?? token}</sup>`)
+        .replace(/(10)([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, '$1<span class="cal-scientific-exponent">$2</span>').replace(
         calibrationElementFormulaPattern,
         '<span class="cal-chemistry-math">$1</span>'
     );
