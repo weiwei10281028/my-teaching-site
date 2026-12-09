@@ -1,4 +1,4 @@
-/* Project precomputed, closed hydrogen isosurfaces into a bounded Canvas 2D image.
+/* Render precomputed hydrogen isosurfaces with a GPU-backed WebGL surface.
    Shape data use canonical axes; equivalent orbitals share the same surface. */
 const OrbitalLab = (() => {
     const X=[1,0,0], Y=[0,1,0], Z=[0,0,1], axes=[X,Y,Z];
@@ -28,180 +28,181 @@ const OrbitalLab = (() => {
     };
     const forward=unit([5,-8,4.6]), right=unit(cross(Z,forward));
     const home=[...right,...cross(forward,right),...forward];
-    const decoded=new Map();
     function words(encoded,Type) {
         return new Type(Uint8Array.from(atob(encoded), c=>c.charCodeAt(0)).buffer);
     }
-    function phases(shape) {
-        if (!decoded.has(shape)) decoded.set(shape,orbitalSurfaces[shape].map(([v,i])=>{
-            const vertices=Float32Array.from(words(v,Int16Array),n=>n/32767);
-            return {vertices,indices:words(i,Uint16Array),screen:new Float32Array(vertices.length/6*4)};
-        }));
-        return decoded.get(shape);
-    }
-    const rgba=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
-    function palette(rgb) {
-        return Uint32Array.from({length:256},(_,i)=>{
-            const light=.53+.53*i/255, shine=48*(i/255)**10;
-            return rgba(...rgb.map(c=>Math.min(255,Math.round(c*light+shine))));
+    function createWebGLRenderer(canvas) {
+        const gl=canvas.getContext("webgl",{alpha:false,antialias:true,depth:true,stencil:true,powerPreference:"high-performance"});
+        if(!gl)return null;
+        const vertexSource=`
+            attribute vec3 aPosition;
+            attribute vec3 aNormal;
+            uniform vec3 uR0;
+            uniform vec3 uR1;
+            uniform vec3 uR2;
+            uniform vec2 uViewport;
+            uniform vec2 uCenter;
+            uniform float uScale;
+            varying vec3 vNormal;
+            void main(){
+                vec3 p=vec3(dot(uR0,aPosition),dot(uR1,aPosition),dot(uR2,aPosition));
+                float w=1.0-0.13*p.z;
+                vec2 pixel=uCenter+uScale*vec2(p.x,-p.y)/w;
+                vec2 clip=vec2(2.0*pixel.x/uViewport.x-1.0,1.0-2.0*pixel.y/uViewport.y);
+                gl_Position=vec4(clip,-0.12*p.z,1.0);
+                vNormal=normalize(vec3(dot(uR0,aNormal),dot(uR1,aNormal),dot(uR2,aNormal)));
+            }
+        `;
+        const fragmentSource=`
+            precision mediump float;
+            uniform vec3 uColor;
+            uniform float uOpacity;
+            uniform float uFlat;
+            varying vec3 vNormal;
+            void main(){
+                vec3 n=normalize(vNormal);
+                vec3 light=normalize(vec3(-0.48,0.62,1.0));
+                float diffuse=max(dot(n,light),0.0);
+                float rim=pow(1.0-max(n.z,0.0),2.2);
+                float specular=pow(max(dot(reflect(-light,n),vec3(0.0,0.0,1.0)),0.0),24.0);
+                vec3 lit=uColor*(0.34+0.72*diffuse+0.10*rim)+vec3(1.0)*specular*0.22;
+                gl_FragColor=vec4(mix(lit,uColor,uFlat),uOpacity);
+            }
+        `;
+        function compile(type,source){
+            const shader=gl.createShader(type);
+            gl.shaderSource(shader,source);gl.compileShader(shader);
+            if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){gl.deleteShader(shader);return null;}
+            return shader;
+        }
+        const vs=compile(gl.VERTEX_SHADER,vertexSource),fs=compile(gl.FRAGMENT_SHADER,fragmentSource);
+        if(!vs||!fs)return null;
+        const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+        gl.useProgram(program);
+        const loc={
+            position:gl.getAttribLocation(program,"aPosition"),normal:gl.getAttribLocation(program,"aNormal"),
+            r0:gl.getUniformLocation(program,"uR0"),r1:gl.getUniformLocation(program,"uR1"),r2:gl.getUniformLocation(program,"uR2"),
+            viewport:gl.getUniformLocation(program,"uViewport"),center:gl.getUniformLocation(program,"uCenter"),scale:gl.getUniformLocation(program,"uScale"),
+            color:gl.getUniformLocation(program,"uColor"),opacity:gl.getUniformLocation(program,"uOpacity"),flat:gl.getUniformLocation(program,"uFlat")
+        };
+        const meshes=new Map(),nodeMeshes=new Map(),worldModel={basis:axes},labels=axes.map((_,i)=>{
+            const label=document.createElement("span");label.className="orbital-axis-label";label.textContent="XYZ"[i];
+            label.setAttribute("aria-hidden","true");canvas.parentElement.appendChild(label);return label;
         });
-    }
-    const palettes=[palette([59,175,226]),palette([237,152,61])];
-    const light=unit([-.52,.74,1]);
-    function project(x,y,z,scale,cx,cy) {
-        const k=scale/(1-.13*z);
-        return [cx+x*k,cy-y*k,z/(1-.13*z),0];
-    }
-    function projectSolid(part,basis,matrix,scale,cx,cy) {
-        // Transform the camera once per phase instead of rotating each vertex into world space first.
-        const m=[];
-        for(let row=0;row<3;row++){
-            const axis=matrix.slice(row*3,row*3+3);
-            for(const v of basis)m.push(dot(axis,v));
+        const axisColors=[[0.96,0.43,0.36],[0.35,0.82,0.59],[0.37,0.67,1.0]];
+        const phaseColors=[[0.08,0.68,0.96],[1.0,0.39,0.09]];
+        let backingWidth=0,backingHeight=0;
+        function bufferMesh(vertices,indices=null){
+            const vertexBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+            let indexBuffer=null;
+            if(indices){indexBuffer=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);}
+            return {vertexBuffer,indexBuffer,count:indices?indices.length:vertices.length/6,indexed:Boolean(indices)};
         }
-        const {vertices,screen}=part;
-        for(let i=0,j=0;i<vertices.length;i+=6,j+=4){
-            const x=vertices[i],y=vertices[i+1],z=vertices[i+2];
-            const depth=m[6]*x+m[7]*y+m[8]*z, w=1/(1-.13*depth);
-            screen[j]=cx+scale*w*(m[0]*x+m[1]*y+m[2]*z);
-            screen[j+1]=cy-scale*w*(m[3]*x+m[4]*y+m[5]*z);
-            screen[j+2]=depth*w;
-            const nx=vertices[i+3],ny=vertices[i+4],nz=vertices[i+5];
-            screen[j+3]=255*Math.max(0,light[0]*(m[0]*nx+m[1]*ny+m[2]*nz)+light[1]*(m[3]*nx+m[4]*ny+m[5]*nz)+light[2]*(m[6]*nx+m[7]*ny+m[8]*nz));
+        function meshFor(shape){
+            if(meshes.has(shape))return meshes.get(shape);
+            const parts=orbitalSurfaces[shape].map(([encodedVertices,encodedIndices])=>{
+                const vertices=Float32Array.from(words(encodedVertices,Int16Array),n=>n/32767);
+                const indices=words(encodedIndices,Uint16Array);
+                return bufferMesh(vertices,indices);
+            });
+            meshes.set(shape,parts);return parts;
         }
-    }
-    // Pixel-center scan conversion. Shared edges belong to exactly one triangle.
-    function triangle(buf,p,a,b,c,colors) {
-        if(p[a+1]>p[b+1])[a,b]=[b,a];
-        if(p[b+1]>p[c+1])[b,c]=[c,b];
-        if(p[a+1]>p[b+1])[a,b]=[b,a];
-        const height=p[c+1]-p[a+1];
-        if(height<.0001)return;
-        const slope=(p[c]-p[a])/height;
-        const span=p[b]-p[a]-(p[b+1]-p[a+1])*slope;
-        if(Math.abs(span)<.0001)return;
-        const dzdy=(p[c+2]-p[a+2])/height, dsdy=(p[c+3]-p[a+3])/height;
-        const dzdx=(p[b+2]-p[a+2]-(p[b+1]-p[a+1])*dzdy)/span;
-        const dsdx=(p[b+3]-p[a+3]-(p[b+1]-p[a+1])*dsdy)/span;
-        const {width,height:rows,depth,pixels}=buf;
-        const first=Math.max(0,Math.ceil(p[a+1]-.5)), last=Math.min(rows,Math.ceil(p[c+1]-.5));
-        for(let y=first;y<last;y++){
-            const dy=y+.5-p[a+1],longX=p[a]+dy*slope;
-            const upper=y+.5<p[b+1], from=upper?a:b, to=upper?b:c;
-            const shortX=p[from]+(y+.5-p[from+1])*(p[to]-p[from])/(p[to+1]-p[from+1]);
-            const left=Math.max(0,Math.ceil(Math.min(shortX,longX)-.5)),end=Math.min(width,Math.ceil(Math.max(shortX,longX)-.5));
-            let z=p[a+2]+dy*dzdy+(left+.5-longX)*dzdx, s=p[a+3]+dy*dsdy+(left+.5-longX)*dsdx;
-            for(let pixel=y*width+left,stop=y*width+end;pixel<stop;pixel++,z+=dzdx,s+=dsdx){
-                if(z<=depth[pixel])continue;
-                if(colors){depth[pixel]=z;pixels[pixel]=colors[Math.min(255,Math.max(0,s|0))];}
-                else {
-                    // A single translucent layer avoids dark seams at intersecting node faces.
-                    if(buf.tinted[pixel])continue;
-                    buf.tinted[pixel]=1;
-                    const old=pixels[pixel];
-                    pixels[pixel]=old ? rgba(((old&255)*.9+16)|0,(((old>>>8)&255)*.9+19)|0,(((old>>>16)&255)*.9+23)|0) : 0x20e7c8aa;
+        function interleaved(points,normal=[0,0,1]){
+            const out=new Float32Array(points.length*6);
+            points.forEach((p,i)=>{out.set(p,i*6);out.set(normal,i*6+3);});return out;
+        }
+        const axisLines=[];
+        axes.forEach(axis=>axisLines.push(axis.map(v=>-1.9*v),axis.map(v=>1.9*v)));
+        const axisMesh=bufferMesh(interleaved(axisLines));
+        function makeNodeMeshes(model){
+            const result=[];
+            function ring(axis,cosine=0,cone=false,sign=1){
+                const u=unit(cross(axis,Math.abs(axis[2])>.9?X:Z)),v=cross(axis,u),radius=1.34*Math.sqrt(1-cosine*cosine);
+                const center=cone?axis.map(n=>1.34*cosine*sign*n):[0,0,0];
+                const points=Array.from({length:96},(_,i)=>{
+                    const a=i*Math.PI*2/96;
+                    return center.map((n,k)=>n+radius*(Math.cos(a)*u[k]+Math.sin(a)*v[k]));
+                });
+                const apex=cone?axis.map(n=>n*0):center;
+                const triangles=[];
+                for(let i=0;i<points.length;i++)triangles.push(apex,points[i],points[(i+1)%points.length]);
+                result.push({fill:bufferMesh(interleaved(triangles)),edge:bufferMesh(interleaved(points))});
+            }
+            model.planes.forEach(axis=>ring(axis));
+            if(model.cone){const [axis,cosine]=model.cone;ring(axis,cosine,true,1);ring(axis,cosine,true,-1);}
+            return result;
+        }
+        function bind(mesh){
+            gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vertexBuffer);
+            gl.vertexAttribPointer(loc.position,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.position);
+            gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(loc.normal);
+            if(mesh.indexed)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indexBuffer);
+        }
+        function draw(mesh,mode=gl.TRIANGLES){bind(mesh);if(mesh.indexed)gl.drawElements(mode,mesh.count,gl.UNSIGNED_SHORT,0);else gl.drawArrays(mode,0,mesh.count);}
+        function screenPoint(point,camera){
+            const m=camera.matrix,x=point[0],y=point[1],z=point[2];
+            const px=m[0]*x+m[1]*y+m[2]*z,py=m[3]*x+m[4]*y+m[5]*z,pz=m[6]*x+m[7]*y+m[8]*z,w=1-.13*pz;
+            return [camera.x+camera.size*px/w,camera.y-camera.size*py/w];
+        }
+        function setColor(color,opacity=1,flat=0){gl.uniform3fv(loc.color,color);gl.uniform1f(loc.opacity,opacity);gl.uniform1f(loc.flat,flat);}
+        function setModel(model,camera,dpr){
+            const rows=[];
+            for(let row=0;row<3;row++){
+                const axis=camera.matrix.slice(row*3,row*3+3);
+                rows.push(model.basis.map(v=>dot(axis,v)));
+            }
+            rows.forEach((row,i)=>gl.uniform3fv([loc.r0,loc.r1,loc.r2][i],row));
+            gl.uniform2f(loc.viewport,backingWidth,backingHeight);
+            gl.uniform2f(loc.center,camera.x*dpr,camera.y*dpr);
+            gl.uniform1f(loc.scale,camera.size*dpr);
+        }
+        function render(key,camera){
+            const model=catalog[key];if(!model)return;
+            const dpr=Math.min(camera.ratio||1,2),w=Math.max(1,Math.round(camera.width*dpr)),h=Math.max(1,Math.round(camera.height*dpr));
+            if(w!==backingWidth||h!==backingHeight){backingWidth=canvas.width=w;backingHeight=canvas.height=h;canvas.style.width=camera.width+"px";canvas.style.height=camera.height+"px";gl.viewport(0,0,w,h);}
+            gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+            gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.useProgram(program);setModel(worldModel,camera,dpr);
+            gl.lineWidth(2);
+            gl.uniform1f(loc.flat,1);gl.uniform1f(loc.opacity,1);
+            if(camera.showAxes)axes.forEach((_,i)=>{setColor(axisColors[i],1,1);bind(axisMesh);gl.drawArrays(gl.LINES,i*2,2);});
+            setModel(model,camera,dpr);
+            const parts=meshFor(model.shape);
+            parts.forEach((part,i)=>{setColor(phaseColors[i]||phaseColors[0],1,0);draw(part);});
+            if(camera.showNodes&&(model.planes.length||model.cone)){
+                if(!nodeMeshes.has(key))nodeMeshes.set(key,makeNodeMeshes(model));
+                setModel(worldModel,camera,dpr);
+                gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+                nodeMeshes.get(key).forEach(node=>{
+                    setColor([0.42,0.53,0.62],0.22,1);draw(node.fill);
+                    setColor([0.54,0.68,0.78],0.88,1);draw(node.edge,gl.LINE_LOOP);
+                });
+                gl.depthMask(true);gl.disable(gl.BLEND);
+            }
+            labels.forEach((label,i)=>{
+                const display=camera.showAxes?"grid":"none";
+                if(label.style.display!==display)label.style.display=display;
+                // Keep rotation on the compositor: left/top writes would dirty
+                // layout before renderOrbitals reads viewport sizes next frame.
+                if(camera.showAxes){
+                    const point=screenPoint(axes[i].map(v=>2*v),camera);
+                    label.style.transform=`translate3d(${point[0]}px,${point[1]}px,0) translate(-50%,-50%)`;
                 }
-            }
-        }
-    }
-    function nodeRings(model) {
-        const rings=[];
-        function ring(axis,cosine) {
-            const u=unit(cross(axis,Math.abs(axis[2])>.9?X:Z)),v=cross(axis,u);
-            const rad=1.12*Math.sqrt(1-cosine*cosine);
-            const points=Array.from({length:64},(_,i)=>{
-                const a=i*Math.PI/32;
-                return axis.map((n,k)=>1.12*cosine*n+rad*(Math.cos(a)*u[k]+Math.sin(a)*v[k]));
+                const selected=camera.selectedAxis==="XYZ"[i];
+                if(label.classList.contains("is-selected")!==selected)label.classList.toggle("is-selected",selected);
             });
-            rings.push({points,cone:cosine!==0});
         }
-        model.planes.forEach(axis=>ring(axis,0));
-        if(model.cone){const [axis,c]=model.cone;ring(axis,c);ring(axis,-c);}
-        return rings;
-    }
-    function line(buf,a,b,color,hideOnNode=false){
-        const dx=b[0]-a[0],dy=b[1]-a[1],steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));
-        for(let i=0;i<=steps;i++){
-            const t=i/steps,x=Math.floor(a[0]+dx*t),y=Math.floor(a[1]+dy*t);
-            if(x<0||x>=buf.width||y<0||y>=buf.height)continue;
-            const idx=y*buf.width+x;
-            if(hideOnNode&&buf.tinted[idx])continue;
-            if(a[2]+(b[2]-a[2])*t>=buf.depth[idx]-.001)buf.pixels[idx]=color;
-        }
-    }
-    function createRenderer(canvas,thumbnail=false) {
-        const ctx=canvas.getContext("2d",{willReadFrequently:true});
-        if(!ctx)return null;
-
-        const rings=new Map();
-        let buf;
-        return {render(key,camera){
-            const model=catalog[key], {matrix,size,x,y,ratio,showNodes,showAxes,selectedAxis}=camera;
-            const extent=Math.ceil(size*1.8+36);
-            const left=thumbnail?0:Math.max(0,Math.floor(x-extent));
-            const top=thumbnail?0:Math.max(0,Math.floor(y-extent));
-            const width=thumbnail?canvas.width:Math.min(camera.width,Math.ceil(x+extent))-left;
-            const height=thumbnail?canvas.height:Math.min(camera.height,Math.ceil(y+extent))-top;
-            if(width<=0||height<=0){canvas.hidden=true;canvas.style.visibility="hidden";return;}
-            canvas.hidden=false;canvas.style.visibility="visible";
-            // Rasterize the visible crop at display scale. Zoom never magnifies a fixed-size model image.
-            const density=thumbnail?1:Math.min(camera.moving?1.15:Math.max(1.5,ratio),Math.sqrt((camera.moving?540000:2500000)/(width*height)));
-            const w=Math.max(1,Math.round(width*density)),h=Math.max(1,Math.round(height*density));
-            if(!buf||buf.width!==w||buf.height!==h){
-                canvas.width=w;canvas.height=h;
-                const image=ctx.createImageData(w,h);
-                buf={width:w,height:h,image,pixels:new Uint32Array(image.data.buffer),depth:new Float32Array(w*h),tinted:new Uint8Array(w*h)};
-            }
-            if(!thumbnail){
-                canvas.style.width=width+"px";canvas.style.height=height+"px";
-                canvas.style.transform="translate("+left+"px,"+top+"px)";
-            }
-            buf.pixels.fill(0);buf.depth.fill(-Infinity);buf.tinted.fill(0);
-            const cx=(x-left)*density,cy=(y-top)*density,scale=size*density;
-            const screen=v=>project(dot(matrix.slice(0,3),v),dot(matrix.slice(3,6),v),dot(matrix.slice(6,9),v),scale,cx,cy);
-            phases(model.shape).forEach((part,phase)=>{
-                projectSolid(part,model.basis,matrix,scale,cx,cy);
-                const ids=part.indices;
-                for(let j=0;j<ids.length;j+=3)triangle(buf,part.screen,ids[j]*4,ids[j+1]*4,ids[j+2]*4,palettes[phase]);
-            });
-            const origin=[cx,cy,0,0];
-            if(!thumbnail && showNodes){
-                if(!rings.has(key))rings.set(key,nodeRings(model));
-                for(const ring of rings.get(key)){
-                    const points=ring.points.map(screen);
-                    for(let i=0;i<points.length;i++){
-                        const a=points[i],b=points[(i+1)%points.length];
-                        triangle(buf,[...origin,...a,...b],0,4,8,null);
-                        line(buf,a,b,0xff82705c);
-                        if(ring.cone && i%16===0)line(buf,origin,a,0xff695d50);
-                    }
-                }
-            }
-            if(!thumbnail && showAxes)axes.forEach((axis,i)=>line(buf,screen(axis.map(v=>-1.65*v)),screen(axis.map(v=>1.65*v)),[0xff736481,0xff7c9070,0xff9b805f][i],true));
-            ctx.putImageData(buf.image,0,0);
-            if(thumbnail)return;
-            ctx.setTransform(density,0,0,density,0,0);
-            ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 32px monospace";
-            if(showAxes)axes.forEach((axis,i)=>{
-                const p=screen(axis.map(v=>1.8*v)),px=p[0]/density,py=p[1]/density;
-                if(Math.hypot(px-cx/density,py-cy/density)<37)return;
-                ctx.beginPath();ctx.arc(px,py,26,0,2*Math.PI);ctx.fillStyle=selectedAxis==="XYZ"[i]?"#0d8eb4":"#102031";ctx.fill();
-                ctx.lineWidth=2.5;ctx.strokeStyle=selectedAxis==="XYZ"[i]?"#a5efff":"#7795af";ctx.stroke();
-                ctx.fillStyle=selectedAxis==="XYZ"[i]?"#ffffff":["#efb5a7","#a8dcc0","#b2d5ff"][i];ctx.fillText("XYZ"[i],px,py);
-            });
-        },hitAxis(key,camera,x,y){
+        return {render,hitAxis(key,camera,x,y){
             if(!camera)return null;
-            const {matrix,size}=camera;
-            const cx=camera.x,cy=camera.y;
             for(let i=0;i<3;i++){
-                const axis=axes[i],v=axis.map(value=>1.8*value);
-                const wx=dot(matrix.slice(0,3),v),wy=dot(matrix.slice(3,6),v),depth=dot(matrix.slice(6,9),v);
-                const w=1/(1-.13*depth);
-                const px=cx+size*w*wx,py=cy-size*w*wy;
-                if(Math.hypot(x-px,y-py)<=32)return "XYZ"[i];
+                const point=screenPoint(axes[i].map(v=>2*v),camera);
+                if(Math.hypot(x-point[0],y-point[1])<=32)return "XYZ"[i];
             }
             return null;
         }};
+    }
+    function createRenderer(canvas){
+        return createWebGLRenderer(canvas);
     }
     return {catalog,home,createRenderer};
 })();

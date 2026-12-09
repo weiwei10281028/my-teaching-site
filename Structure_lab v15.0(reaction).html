@@ -4215,7 +4215,7 @@
         opacity: 1 !important;
     }
 </style>
-    <link rel="stylesheet" href="orbital_lab.css?v=axis-controls-2">
+    <link rel="stylesheet" href="orbital_lab.css?v=orbital-rotation-20261209">
     <link rel="stylesheet" href="pulso_icons.css?v=20261206-7">
     <script src="pulso_icons.js?v=20261206-3" defer></script>
 </head>
@@ -5050,7 +5050,7 @@
 </div>
 
 <script src="orbital_surfaces.js"></script>
-<script src="orbital_lab.js?v=axis-controls-2"></script>
+<script src="orbital_lab.js?v=orbital-rotation-20261209"></script>
 <script src="data_static.js?v=calibration-20261118e"></script>
 <script src="data_molecules1.js"></script>
 <script src="data_molecules2.js"></script>
@@ -9243,23 +9243,21 @@ function setupInteractions() {
             if (window.currentOrbitalMode) {
                 const now = performance.now();
                 const interval = Math.max(1, now - orbitalMotion.lastInput);
-                const blend = 1 - Math.exp(-interval / 18);
-                const rotationSpeed = 1.2;
                 if (selectedOrbitalAxis) {
-                    // Match the molecular viewer's screen-space mapping while
-                    // rotating around the selected orbital-local axis.
-                    const direction = selectedOrbitalAxis === "X" ? dy : dx;
-                    orbitalMotion.vaxis += (direction * sensitivity * rotationSpeed / interval - orbitalMotion.vaxis) * blend;
+                    const angle = orbitalAxisDragAngle(dx, dy, sensitivity, x, y);
+                    // Use the latest drag direction; averaging can retain the
+                    // previous direction when the pointer reverses before release.
+                    orbitalMotion.vaxis = angle / interval;
                     orbitalMotion.vx = orbitalMotion.vy = 0;
                     orbitalMotion.lastInput = now;
-                    rotateOrbitalAxis(direction * sensitivity * rotationSpeed);
+                    rotateOrbitalAxis(angle);
                     lastMouse = { x, y };
                     return;
                 }
-                orbitalMotion.vx += (dx * sensitivity * rotationSpeed / interval - orbitalMotion.vx) * blend;
-                orbitalMotion.vy += (dy * sensitivity * rotationSpeed / interval - orbitalMotion.vy) * blend;
+                orbitalMotion.vx = dx * sensitivity / interval;
+                orbitalMotion.vy = -dy * sensitivity / interval;
                 orbitalMotion.lastInput = now;
-                applyRotation(dx * sensitivity * rotationSpeed, dy * sensitivity * rotationSpeed, 0);
+                applyRotation(dx * sensitivity, -dy * sensitivity, 0);
                 lastMouse = { x, y };
                 return;
             }
@@ -10683,7 +10681,7 @@ function renderOrbitals() {
 function setupOrbitalRenderer() {
     orbitalRenderer = OrbitalLab.createRenderer(orbitalCanvas);
     orbitalStatus.hidden = Boolean(orbitalRenderer);
-    orbitalStatus.textContent = orbitalRenderer ? "" : "瀏覽器目前無法使用 Canvas 2D。";
+    orbitalStatus.textContent = orbitalRenderer ? "" : "瀏覽器無法初始化軌域繪圖。";
 }
 
 function loadOrbital(key) {
@@ -10712,6 +10710,24 @@ function togglePlanes() {
     syncOrbitalControls();
     if (window.currentOrbitalMode) renderOrbitals();
 };
+
+function orbitalAxisDragAngle(dx, dy, sensitivity, x, y) {
+    const index = "XYZ".indexOf(selectedOrbitalAxis);
+    // Project P4O6's screen-space rotation (-dy, dx, 0) onto the
+    // selected local axis as it currently appears in the camera.
+    const ax = currentMatrix[index], ay = currentMatrix[3 + index], az = currentMatrix[6 + index];
+    const projected = Math.hypot(ax, ay);
+    const tilt = projected > 1e-6 ? (-dy * ax + dx * ay) * sensitivity / projected : 0;
+    // An axis facing the camera is turned by dragging around its center.
+    // Blend continuously into this gesture instead of flipping at a threshold.
+    const rect = viewport.getBoundingClientRect();
+    const camera = orbitalLastCamera;
+    const px = x - rect.left - camera.x, py = y - rect.top - camera.y;
+    const roll = (dx * py - dy * px) / Math.max(32 * 32, px * px + py * py) * az;
+    const t = Math.max(0, Math.min(1, (projected - .1) / .25));
+    const blend = t * t * (3 - 2 * t);
+    return tilt * blend + roll * (1 - blend);
+}
 
 function rotateOrbitalAxis(angle) {
     const c = Math.cos(angle), s = Math.sin(angle);
