@@ -4260,6 +4260,89 @@
         opacity: 1 !important;
     }
 
+
+
+    /* 知識校準主題入口：明確沿用淺綠選取卡，避免舊深色卡片樣式滲入。 */
+    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-label {
+        display: block !important;
+        color: #8b6c44 !important;
+        -webkit-text-fill-color: #8b6c44 !important;
+        opacity: 1 !important;
+    }
+
+    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-option {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-height: 92px !important;
+        padding: 18px 20px !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 16px !important;
+        border: 1px solid #315c52 !important;
+        border-radius: 0 !important;
+        background: #e3eee9 !important;
+        background-color: #e3eee9 !important;
+        background-image: none !important;
+        color: #243746 !important;
+        -webkit-text-fill-color: #243746 !important;
+        box-shadow: none !important;
+        cursor: pointer;
+        transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-option:hover,
+    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-option:focus-visible {
+        border-color: #315c52 !important;
+        background: #e3eee9 !important;
+        background-color: #e3eee9 !important;
+        color: #243746 !important;
+        outline: 2px solid rgba(49, 92, 82, 0.2);
+        outline-offset: 2px;
+    }
+
+    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-check {
+        box-sizing: border-box;
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #d4a15e;
+        border-radius: 5px;
+        background: #d4a15e;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+        font-size: 15px;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-copy {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-name {
+        color: #243746 !important;
+        -webkit-text-fill-color: #243746 !important;
+        font-family: var(--cal-v1-sans);
+        font-size: 1rem;
+        font-weight: 700;
+        opacity: 1 !important;
+    }
+
+    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-desc {
+        color: #40525d !important;
+        -webkit-text-fill-color: #40525d !important;
+        font-family: var(--cal-v1-sans);
+        font-size: 0.88rem;
+        line-height: 1.5;
+        opacity: 1 !important;
+    }
+
 </style>
     <link rel="stylesheet" href="orbital_lab.css?v=orbital-rotation-20261209b">
     <link rel="stylesheet" href="pulso_icons.css?v=20261206-7">
@@ -4502,20 +4585,13 @@
                     <button class="start-cal-btn" id="formula-confirm-btn" onclick="confirmFormulaTypes()">確認題型，繼續 ▸</button>
                 </div>
                 <div id="knowledge-category-area">
-                    <div class="card calibration-intro-card" style="padding:15px;">
-                        <div class="quiz-system-header" style="border:none; padding:0; margin-bottom:8px;">
-                            <div class="quiz-status-tag" style="background:#38bdf8; color:#07111f;">知識校準</div>
-                        </div>
-                        <div class="knowledge-intro-description" style="font-size:0.85rem; line-height:1.6;">
-                            先選擇知識主題，再挑選要校準的子題型；目前開放常數資料庫。
-                        </div>
-                    </div>
-                    <div class="knowledge-topic-card" onclick="selectKnowledgeTopic('constants')" style="width:100%; min-height:82px; padding:16px 18px; border:1px solid #d4d9d5; background:#fffefa; cursor:pointer; display:flex; align-items:center;">
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                            <span style="color:#243746; font-family:var(--cal-v1-sans); font-size:1.15rem; font-weight:700;">常數</span>
-                            <span style="color:#40525d; font-family:var(--cal-v1-sans); font-size:0.88rem; line-height:1.5;">粒子、氣體、物性、單位、酸鹼與氫原子光譜</span>
-                            <span style="align-self:flex-start; padding:4px 9px; background:#edf3f8; color:#003e7d; font-family:var(--cal-v1-sans); font-size:0.76rem;">需選擇子題型 ▸</span>
-                        </div>
+                    <span class="setup-label knowledge-topic-label">選擇知識主題</span>
+                    <div class="knowledge-topic-card knowledge-topic-option" role="button" tabindex="0" aria-label="選擇常數知識校準" onclick="selectKnowledgeTopic('constants')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectKnowledgeTopic('constants');}">
+                        <span class="knowledge-topic-check" aria-hidden="true">✓</span>
+                        <span class="knowledge-topic-copy">
+                            <span class="knowledge-topic-name">常數</span>
+                            <span class="knowledge-topic-desc">粒子、氣體、物性、單位、酸鹼與氫原子光譜</span>
+                        </span>
                     </div>
                 </div>
                 <div id="knowledge-constant-type-select-area">
