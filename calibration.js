@@ -6428,6 +6428,8 @@ window.KNOWLEDGE_ENGINE = (() => {
         let forwardValues;
         if (isBoilingPointFact(fact)) {
             forwardValues = numericPool.filter(item => isBoilingPointFact(item) && item.unit === fact.unit).map(item => item.value);
+        } else if (fact.semanticGroup === 'commonData:hydrogen-line-wavelength') {
+            forwardValues = numericPool.filter(item => item.semanticGroup === fact.semanticGroup && item.unit === fact.unit).map(item => item.value);
         } else {
             forwardValues = fact.options.length >= 4 ? fact.options : pool.map(item => item.value);
         }
@@ -6636,7 +6638,9 @@ window.KNOWLEDGE_ENGINE = (() => {
     phase('ph-sulfur-mp', '硫的熔點', '115', '°C', ['115', '113.7', '80.2', '444.7'], '1 atm', '常見非金屬物性。', 'deep');
 
     // 常用數據沿用光譜與物性原資料，並新增溶液依數性質與生理情境。
-    facts.filter(f => f.group === 'hydrogen' || f.group === 'phase').forEach(f => facts.push({...f, group:'commonData'}));
+    add('cd-balmer-beta', 'commonData', 'common', '巴耳末系第二條波長', '486.1', 'nm', ['486.1','656.3','434.0','410.2'], 'n=4→2', 'Hβ，可見藍綠光。', { semanticGroup: 'commonData:hydrogen-line-wavelength' });
+    add('cd-balmer-gamma', 'commonData', 'common', '巴耳末系第三條波長', '434.0', 'nm', ['434.0','486.1','656.3','410.2'], 'n=5→2', 'Hγ，可見光。', { semanticGroup: 'commonData:hydrogen-line-wavelength' });
+    add('cd-balmer-delta', 'commonData', 'common', '巴耳末系第四條波長', '410.2', 'nm', ['410.2','434.0','486.1','656.3'], 'n=6→2', 'Hδ，可見紫光。', { semanticGroup: 'commonData:hydrogen-line-wavelength' });
     add('cd-vapor-25', 'commonData', 'common', '純水在25 °C的飽和蒸氣壓', '3.17', 'kPa', ['3.17','2.34','5.62','12.3'], '純水、25 °C', '約23.8 mmHg；題目固定以kPa表示。', { semanticGroup: 'commonData:vapor-kpa' });
     add('cd-vapor-20', 'commonData', 'common', '純水在20 °C的飽和蒸氣壓', '2.34', 'kPa', ['2.34','3.17','5.62','12.3'], '純水、20 °C', '水的蒸氣壓會隨溫度上升而增加。', { semanticGroup: 'commonData:vapor-kpa' });
     add('cd-vapor-35', 'commonData', 'common', '純水在35 °C的飽和蒸氣壓', '5.62', 'kPa', ['5.62','2.34','3.17','12.3'], '純水、35 °C', '水的蒸氣壓會隨溫度上升而增加。', { semanticGroup: 'commonData:vapor-kpa' });
@@ -6757,6 +6761,11 @@ window.KNOWLEDGE_ENGINE = (() => {
     spectrum('h-bohr-radius', 'deep', '波耳半徑', '5.29×10⁻¹¹', 'm', ['5.29×10⁻¹¹', '1.097×10⁷', '2.998×10⁸', '6.626×10⁻³⁴'], '氫原子基態', '原子尺度長度基準。');
     spectrum('h-hc', 'deep', '光子常數hc', '1.240×10³', 'eV·nm', ['1.240×10³', '96.485', '8.314', '22.4'], '', '常用近似為1240 eV·nm。');
     spectrum('h-rydberg-energy', 'deep', '里德伯能量', '13.6', 'eV', ['13.6', '1.89', '10.2', '27.2'], '氫原子', '等於基態游離能的近似值。');
+
+    // 光譜與物性資料都建立後再納入常用數據，避免因宣告順序漏掉既有光譜項目。
+    facts.filter(f => f.group === 'hydrogen' || f.group === 'phase').forEach(f => facts.push({...f, group:'commonData'}));
+    facts.filter(f => f.group === 'commonData' && f.unit === 'nm' && /^h-(?:balmer|lyman|paschen)-/.test(f.id))
+        .forEach(f => { f.semanticGroup = 'commonData:hydrogen-line-wavelength'; });
 
     window.CHEM_KNOWLEDGE_CONSTANT_DATA = Object.freeze(facts);
 })();
