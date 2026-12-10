@@ -1616,7 +1616,7 @@
     .diff-e::before { background: #a855f7 !important; }
     .diff-g::before { background: #38bdf8 !important; }
     #hybrid-type-select-area, #electron-type-select-area, #precip-type-select-area, #formula-type-select-area,
-    #knowledge-category-area, #knowledge-constant-type-select-area, #knowledge-mode-select-area, #extension-subtype-select-area { display: none; padding: 20px 15px; flex-direction: column; gap: 12px; }
+    #knowledge-constant-type-select-area, #knowledge-mode-select-area, #extension-subtype-select-area { display: none; padding: 20px 15px; flex-direction: column; gap: 12px; }
     #precip-type-select-area .hybrid-type-card { border-left-color: rgba(168,85,247,0.3); }
     #precip-type-select-area .hybrid-type-card.selected { background: rgba(168,85,247,0.12); border-color: rgba(168,85,247,0.6); border-left-color: #a855f7; }
     #precip-type-select-area .hybrid-type-card:hover { background: rgba(168,85,247,0.08); border-left-color: #a855f7; }
@@ -2062,7 +2062,6 @@
     #calibration-modal.calibration-theme #electron-type-select-area,
     #calibration-modal.calibration-theme #precip-type-select-area,
     #calibration-modal.calibration-theme #formula-type-select-area,
-    #calibration-modal.calibration-theme #knowledge-category-area,
     #calibration-modal.calibration-theme #knowledge-constant-type-select-area,
     #calibration-modal.calibration-theme #knowledge-mode-select-area,
     #calibration-modal.calibration-theme #quiz-result-area {
@@ -2080,7 +2079,6 @@
     #calibration-modal.calibration-theme #electron-type-select-area,
     #calibration-modal.calibration-theme #precip-type-select-area,
     #calibration-modal.calibration-theme #formula-type-select-area,
-    #calibration-modal.calibration-theme #knowledge-category-area,
     #calibration-modal.calibration-theme #knowledge-constant-type-select-area,
     #calibration-modal.calibration-theme #knowledge-mode-select-area,
     #calibration-modal.calibration-theme #quiz-result-area {
@@ -3008,6 +3006,7 @@
     }
 
     #calibration-modal.calibration-theme .calibration-scroll {
+        overscroll-behavior-y: none;
         background: var(--cal-v1-canvas) !important;
         scrollbar-color: var(--cal-v1-line-strong) var(--cal-v1-canvas);
     }
@@ -3019,7 +3018,8 @@
     #calibration-modal.calibration-theme #electron-type-select-area,
     #calibration-modal.calibration-theme #precip-type-select-area,
     #calibration-modal.calibration-theme #formula-type-select-area,
-    #calibration-modal.calibration-theme #knowledge-category-area,
+    #calibration-modal.calibration-theme #knowledge-constant-type-select-area,
+    #calibration-modal.calibration-theme #knowledge-mode-select-area,
     #calibration-modal.calibration-theme #quiz-result-area {
         padding: 30px 34px 58px !important;
         gap: 18px !important;
@@ -3052,11 +3052,6 @@
         box-shadow: none !important;
         overflow-y: auto !important;
         scrollbar-color: var(--cal-v1-line-strong) var(--cal-v1-paper) !important;
-    }
-
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-intro-description {
-        color: var(--cal-v1-ink-soft);
-        opacity: 1;
     }
 
     #calibration-modal.calibration-theme .calibration-intro-toggle {
@@ -4260,89 +4255,8 @@
         opacity: 1 !important;
     }
 
-
-
-    /* 知識校準主題入口：明確沿用淺綠選取卡，避免舊深色卡片樣式滲入。 */
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-label {
-        display: block !important;
-        color: #8b6c44 !important;
-        -webkit-text-fill-color: #8b6c44 !important;
-        opacity: 1 !important;
-    }
-
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-option {
-        box-sizing: border-box !important;
-        width: 100% !important;
-        min-height: 92px !important;
-        padding: 18px 20px !important;
-        display: flex !important;
-        align-items: center !important;
-        gap: 16px !important;
-        border: 1px solid #315c52 !important;
-        border-radius: 0 !important;
-        background: #e3eee9 !important;
-        background-color: #e3eee9 !important;
-        background-image: none !important;
-        color: #243746 !important;
-        -webkit-text-fill-color: #243746 !important;
-        box-shadow: none !important;
-        cursor: pointer;
-        transition: background-color 0.18s ease, border-color 0.18s ease;
-    }
-
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-option:hover,
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-option:focus-visible {
-        border-color: #315c52 !important;
-        background: #e3eee9 !important;
-        background-color: #e3eee9 !important;
-        color: #243746 !important;
-        outline: 2px solid rgba(49, 92, 82, 0.2);
-        outline-offset: 2px;
-    }
-
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-check {
-        box-sizing: border-box;
-        width: 22px;
-        height: 22px;
-        flex: 0 0 22px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid #d4a15e;
-        border-radius: 5px;
-        background: #d4a15e;
-        color: #fff !important;
-        -webkit-text-fill-color: #fff !important;
-        font-size: 15px;
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-copy {
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-name {
-        color: #243746 !important;
-        -webkit-text-fill-color: #243746 !important;
-        font-family: var(--cal-v1-sans);
-        font-size: 1rem;
-        font-weight: 700;
-        opacity: 1 !important;
-    }
-
-    #calibration-modal.calibration-theme #knowledge-category-area .knowledge-topic-desc {
-        color: #40525d !important;
-        -webkit-text-fill-color: #40525d !important;
-        font-family: var(--cal-v1-sans);
-        font-size: 0.88rem;
-        line-height: 1.5;
-        opacity: 1 !important;
-    }
-
+    #calibration-modal.calibration-theme #knowledge-mode-select-area .diff-title { color:#23483f !important; -webkit-text-fill-color:#23483f !important; opacity:1 !important; font-weight:750; }
+    #calibration-modal.calibration-theme #knowledge-mode-select-area .diff-range { color:#40525d !important; -webkit-text-fill-color:#40525d !important; opacity:1 !important; }
 </style>
     <link rel="stylesheet" href="orbital_lab.css?v=orbital-rotation-20261209b">
     <link rel="stylesheet" href="pulso_icons.css?v=20261206-7">
@@ -4410,7 +4324,7 @@
     </div> <!-- 結束 config-modal -->
 
 <!-- 新增：數據校準專用 Modal（從電子組態視窗拆出） -->
-<div id="calibration-modal" class="calibration-theme" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); backdrop-filter: blur(8px); z-index: 210; justify-content: center; align-items: center;">
+<div id="calibration-modal" class="calibration-theme" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 210; justify-content: center; align-items: center;">
     <div class="config-panel calibration-panel">
         <div id="quiz-view" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
             <div class="config-header">
@@ -4584,22 +4498,20 @@
                     </div>
                     <button class="start-cal-btn" id="formula-confirm-btn" onclick="confirmFormulaTypes()">確認題型，繼續 ▸</button>
                 </div>
-                <div id="knowledge-category-area">
-                    <span class="setup-label knowledge-topic-label">選擇知識主題</span>
-                    <div class="knowledge-topic-card knowledge-topic-option" role="button" tabindex="0" aria-label="選擇常數知識校準" onclick="selectKnowledgeTopic('constants')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectKnowledgeTopic('constants');}">
-                        <span class="knowledge-topic-check" aria-hidden="true">✓</span>
-                        <span class="knowledge-topic-copy">
-                            <span class="knowledge-topic-name">常數</span>
-                            <span class="knowledge-topic-desc">粒子、氣體、物性、單位、酸鹼與氫原子光譜</span>
-                        </span>
-                    </div>
-                </div>
                 <div id="knowledge-constant-type-select-area">
-                    <span class="setup-label">常數子題型（可複選，至少一種）</span>
+                    <span class="setup-label">選擇題型（可複選，至少一種）</span>
                     <div id="knowledge-constant-type-cards" style="display:flex;flex-direction:column;gap:10px;">
                         <div class="hybrid-type-card selected" onclick="toggleKnowledgeSubtype(this,'particles')" data-type="particles">
                             <div class="hybrid-type-check"><span class="hybrid-type-check-mark">✓</span></div>
                             <div><div class="hybrid-type-name">粒子與莫耳</div><div class="hybrid-type-desc">粒子質量、電量、荷質比、亞佛加厥常數與法拉第常數</div></div>
+                        </div>
+                        <div class="hybrid-type-card selected" onclick="toggleKnowledgeSubtype(this,'molarMass')" data-type="molarMass">
+                            <div class="hybrid-type-check"><span class="hybrid-type-check-mark">✓</span></div>
+                            <div><div class="hybrid-type-name">莫耳質量</div><div class="hybrid-type-desc">由元素符號或化學式求莫耳質量，也可由莫耳質量反查物質</div></div>
+                        </div>
+                        <div class="hybrid-type-card selected" onclick="toggleKnowledgeSubtype(this,'commonData')" data-type="commonData">
+                            <div class="hybrid-type-check"><span class="hybrid-type-check-mark">✓</span></div>
+                            <div><div class="hybrid-type-name">常用數據</div><div class="hybrid-type-desc">光譜、蒸氣壓、依數性質與生理應用數據</div></div>
                         </div>
                         <div class="hybrid-type-card selected" onclick="toggleKnowledgeSubtype(this,'gas')" data-type="gas">
                             <div class="hybrid-type-check"><span class="hybrid-type-check-mark">✓</span></div>
@@ -4625,7 +4537,7 @@
                     <button class="start-cal-btn" id="knowledge-subtype-confirm-btn" onclick="confirmKnowledgeSubtypes()">確認子題型，繼續 ▸</button>
                 </div>
                 <div id="knowledge-mode-select-area">
-                    <span class="setup-label">選擇常數範圍</span>
+                    <span class="setup-label">選擇範圍</span>
                     <div class="diff-card diff-a" onclick="selectKnowledgeMode('common')">
                         <div class="diff-info">
                             <span class="diff-title" style="color:#10b981;">常用</span>
@@ -11039,8 +10951,8 @@ window.closeElementIntro = function() {
 };
 
 </script>
-<script src="calibration_formula_data.js"></script>
-<script src="calibration.js?v=calibration-20261118i"></script>
+<script src="calibration_formula_data.js?v=calibration-common-audit-20261211"></script>
+<script src="calibration.js?v=calibration-common-audit-20261211"></script>
 <script src="calibration_redox_electrochem.js?v=calibration-20261118i"></script>
 </body>
 </html>

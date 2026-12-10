@@ -1001,10 +1001,8 @@ window.resetToDifficultySelection = function() {
     document.getElementById('formula-type-select-area').style.display = 'none';
     const extensionArea = document.getElementById('extension-subtype-select-area');
     if (extensionArea) extensionArea.style.display = 'none';
-    const knowledgeCategoryArea = document.getElementById('knowledge-category-area');
     const knowledgeTypeArea = document.getElementById('knowledge-constant-type-select-area');
     const knowledgeModeArea = document.getElementById('knowledge-mode-select-area');
-    if (knowledgeCategoryArea) knowledgeCategoryArea.style.display = 'none';
     if (knowledgeTypeArea) knowledgeTypeArea.style.display = 'none';
     if (knowledgeModeArea) knowledgeModeArea.style.display = 'none';
     const periodicModeSelect = document.getElementById('periodic-mode-select');
@@ -1025,7 +1023,6 @@ window.resetToDifficultySelection = function() {
     if (!preserveKnowledge) {
         window.knowledgeSelectedSubtypes = null;
         window.knowledgeMode = null;
-        window.knowledgeTopic = null;
     }
     if (!preserveExtension) {
         window.extensionSelectedSubtypes = null;
@@ -1221,7 +1218,6 @@ window.adjustCalibrationSettings = function() {
     if (category === 'knowledge') {
         window.resetToDifficultySelection({ preserveKnowledge: true });
         window.selectCalCategory(category);
-        window.selectKnowledgeTopic(window.knowledgeTopic || 'constants');
         return;
     }
     window.resetToDifficultySelection();
@@ -1248,41 +1244,32 @@ window.handleCalibrationBack = function() {
     }
     const setup = document.getElementById('quiz-setup-area');
     const modeArea = document.getElementById('knowledge-mode-select-area');
-    const typeArea = document.getElementById('knowledge-constant-type-select-area');
-    const topicArea = document.getElementById('knowledge-category-area');
-    if (setup && setup.style.display !== 'none') {
+    if (setup && setup.style.display === 'flex') {
         setup.style.display = 'none';
         if (modeArea) modeArea.style.display = 'flex';
-        document.getElementById('quiz-status-text').textContent = '知識校準 > 常數 > 選擇範圍';
-    } else if (modeArea && modeArea.style.display !== 'none') {
+        document.getElementById('quiz-status-text').textContent = '知識校準 > 選擇範圍';
+    } else if (modeArea && modeArea.style.display === 'flex') {
         modeArea.style.display = 'none';
-        if (typeArea) typeArea.style.display = 'flex';
-        document.getElementById('quiz-status-text').textContent = '知識校準 > 常數 > 選擇題型';
-    } else if (typeArea && typeArea.style.display !== 'none') {
-        typeArea.style.display = 'none';
-        if (topicArea) topicArea.style.display = 'flex';
-        document.getElementById('quiz-status-text').textContent = '知識校準 > 選擇子項目';
+        showKnowledgeSubtypes();
     } else {
         window.resetToDifficultySelection();
     }
 };
 
-window.selectKnowledgeTopic = function(topic) {
-    if (topic !== 'constants') return;
-    window.knowledgeTopic = topic;
-    const topicArea = document.getElementById('knowledge-category-area');
+function showKnowledgeSubtypes() {
     const typeArea = document.getElementById('knowledge-constant-type-select-area');
-    if (topicArea) topicArea.style.display = 'none';
-    if (typeArea) typeArea.style.display = 'flex';
-    document.getElementById('quiz-status-text').textContent = '知識校準 > 常數 > 選擇題型';
+    typeArea.style.display = 'flex';
+    const scroll = typeArea.closest('.calibration-scroll');
+    if (scroll) scroll.scrollTop = 0;
+    document.getElementById('quiz-status-text').textContent = '知識校準 > 選擇題型';
     const selected = window.knowledgeSelectedSubtypes || {
-        particles: true, gas: true, phase: true, units: true, acidBase: true, hydrogen: true
+        particles: true, molarMass: true, commonData: true, gas: true, phase: true, units: true, acidBase: true, hydrogen: true
     };
     window.knowledgeSelectedSubtypes = selected;
     document.querySelectorAll('#knowledge-constant-type-cards .hybrid-type-card').forEach(card => {
         card.classList.toggle('selected', selected[card.dataset.type] === true);
     });
-};
+}
 
 window.toggleKnowledgeSubtype = function(card) {
     card.classList.toggle('selected');
@@ -1305,7 +1292,7 @@ window.confirmKnowledgeSubtypes = function() {
     window.knowledgeSelectedSubtypes = selected;
     document.getElementById('knowledge-constant-type-select-area').style.display = 'none';
     document.getElementById('knowledge-mode-select-area').style.display = 'flex';
-    document.getElementById('quiz-status-text').textContent = '知識校準 > 常數 > 選擇範圍';
+    document.getElementById('quiz-status-text').textContent = '知識校準 > 選擇範圍';
 };
 
 window.selectKnowledgeMode = function(mode) {
@@ -1313,7 +1300,7 @@ window.selectKnowledgeMode = function(mode) {
     const modeArea = document.getElementById('knowledge-mode-select-area');
     if (modeArea) modeArea.style.display = 'none';
     document.getElementById('quiz-setup-area').style.display = 'flex';
-    document.getElementById('quiz-status-text').textContent = `常數｜${window.knowledgeMode === 'deep' ? '深度' : '常用'} > 選擇題數`;
+    document.getElementById('quiz-status-text').textContent = `知識校準｜${window.knowledgeMode === 'deep' ? '深度' : '常用'} > 選擇題數`;
     if (typeof window.updateSetupButtons === 'function') window.updateSetupButtons();
 };
 
@@ -1347,12 +1334,7 @@ window.selectCalCategory = function(cat) {
             pool: [], askedZ: [], typeDeck: [], askedQuestions: []
         };
         window.quizState.generateTypeDeck = window._generateTypeDeck;
-        if (!window.knowledgeSelectedSubtypes) {
-            window.knowledgeSelectedSubtypes = { particles: true, gas: true, phase: true, units: true, acidBase: true, hydrogen: true };
-        }
-        if (!window.knowledgeTopic) window.knowledgeTopic = 'constants';
-        document.getElementById('knowledge-category-area').style.display = 'flex';
-        document.getElementById('quiz-status-text').textContent = '知識校準 > 選擇子項目';
+        showKnowledgeSubtypes();
         return;
     }
 
@@ -1800,7 +1782,7 @@ window._generateTypeDeck = function(diff, total) {
         3: [16, 17],
         4: [18],
         5: [21, 22, 24, 25, 26, 27, 28, 29, 30, 31],
-        7: [40, 41, 42, 43, 44, 45]
+        7: [40, 54, 56, 41, 42, 43, 44, 45]
     };
     let types;
     if (diff === 6) {
@@ -1815,7 +1797,7 @@ window._generateTypeDeck = function(diff, total) {
     }
     if (diff === 7 && window.knowledgeSelectedSubtypes) {
         types = [];
-        const subtypeTypes = { particles: 40, gas: 41, phase: 42, units: 43, acidBase: 44, hydrogen: 45 };
+        const subtypeTypes = { particles: 40, molarMass: 54, commonData: 56, gas: 41, phase: 42, units: 43, acidBase: 44, hydrogen: 45 };
         Object.keys(subtypeTypes).forEach(key => {
             if (window.knowledgeSelectedSubtypes[key]) types.push(subtypeTypes[key]);
         });
@@ -1845,10 +1827,13 @@ window._generateTypeDeck = function(diff, total) {
     // 知識校準採用所選子題型平均輪流出題，讓單一題型不會壟斷一輪。
     if (diff === 7) {
         const deck = [];
-        while (deck.length < total && types.length) {
-            for (const type of calibrationShuffle(types)) {
+        const selectedTypes = types || typePools[7];
+        let nextMolarMassType = Math.random() < 0.5 ? 54 : 55;
+        while (deck.length < total && selectedTypes.length) {
+            for (const type of calibrationShuffle(selectedTypes)) {
                 if (deck.length >= total) break;
-                deck.push(type);
+                deck.push(type === 54 ? nextMolarMassType : type);
+                if (type === 54) nextMolarMassType = nextMolarMassType === 54 ? 55 : 54;
             }
         }
         return deck;
@@ -2150,7 +2135,7 @@ function getCalibrationTopicLabel(difficulty, type) {
     if (type === 17) return '分子形狀';
     if (type >= 21 && type <= 31) return '沉澱表';
     if ((type >= 32 && type <= 39) || type === 50) return '化學式';
-    if (type >= 40 && type <= 45) return '知識校準';
+    if ((type >= 40 && type <= 45) || type === 54 || type === 55 || type === 56) return '知識校準';
     if ((type >= 46 && type <= 49) || type === 51 || type === 52 || type === 53) return window.CALIBRATION_EXTENSION_CATEGORIES?.[window.extensionCategory]?.label || '新章節';
     const topicMap = {
         1: '週期表',
@@ -5104,7 +5089,7 @@ if (type === 0) {
     if (!PRECIP_ENGINE.generate(type, quizData)) {
         continue;
     }
-} else if (type >= 40 && type <= 45) {
+} else if ((type >= 40 && type <= 45) || type === 54 || type === 55 || type === 56) {
     if (!window.KNOWLEDGE_ENGINE || !window.KNOWLEDGE_ENGINE.generate(type, quizData)) {
         continue;
     }
@@ -5867,7 +5852,7 @@ window.FORMULA_ENGINE = (() => {
         const parseSegment = segment => {
             let i = 0;
             let coefficient = 1;
-            const leading = segment.match(/^\d+/);
+            const leading = segment.match(/^\d+(?:\.\d+)?/);
             if (leading) { coefficient = Number(leading[0]); i = leading[0].length; }
             const parseGroup = stop => {
                 const counts = {};
@@ -5895,7 +5880,7 @@ window.FORMULA_ENGINE = (() => {
             };
             return { counts: parseGroup(''), coefficient };
         };
-        formula.split(/[·.]/).forEach(segment => {
+        formula.split(/·/).forEach(segment => {
             if (!segment) return;
             const parsed = parseSegment(segment);
             add(total, parsed.counts, parsed.coefficient);
@@ -6145,12 +6130,12 @@ window.FORMULA_ENGINE = (() => {
         return Array.isArray(quizData.forcedOpts) && quizData.forcedOpts.length >= 2;
     }
 
-    return { generate };
+    return { generate, parseFormula };
 })();
 
 // ================================================================
-// 知識校準：常數題目引擎
-// 題型 40-45 對應常數下的六個可複選子子項目。
+// 知識校準：常數與莫耳質量題目引擎
+// 題型 40–45 為既有題型，54–55 為莫耳質量順向與反向。
 // ================================================================
 window.KNOWLEDGE_ENGINE = (() => {
     const DATA = () => Array.isArray(window.CHEM_KNOWLEDGE_CONSTANT_DATA)
@@ -6158,13 +6143,15 @@ window.KNOWLEDGE_ENGINE = (() => {
         : [];
     const GROUP_LABELS = {
         particles: '粒子與莫耳',
+        molarMass: '莫耳質量',
+        commonData: '常用數據',
         gas: '氣體基準',
         phase: '物性與相變',
         units: '單位與量綱',
         acidBase: '酸鹼常數',
         hydrogen: '氫原子光譜'
     };
-    const TYPE_GROUP = { 40: 'particles', 41: 'gas', 42: 'phase', 43: 'units', 44: 'acidBase', 45: 'hydrogen' };
+    const TYPE_GROUP = { 40: 'particles', 41: 'gas', 42: 'phase', 43: 'units', 44: 'acidBase', 45: 'hydrogen', 54: 'molarMass', 55: 'molarMass', 56: 'commonData' };
 
     function shuffle(arr) {
         const out = [...arr];
@@ -6253,10 +6240,20 @@ window.KNOWLEDGE_ENGINE = (() => {
         });
     }
 
-    function meaningOptions(fact, pool) {
+    function isBoilingPointFact(fact) {
+        return (fact.group === 'phase' || fact.group === 'commonData') && /沸點/.test(fact.title) && !/上升常數/.test(fact.title);
+    }
+
+    function meaningOptions(fact, pool, strictSemantic = false) {
         const eligible = pool.filter(item => item.kind !== 'custom' && item.id !== fact.id);
+        if (isBoilingPointFact(fact)) {
+            const boilingPoints = eligible.filter(item => isBoilingPointFact(item) && item.unit === fact.unit);
+            if (boilingPoints.length >= 3) {
+                return shuffle(distinct([fact.reverseTitle || fact.title, ...boilingPoints.map(item => item.reverseTitle || item.title)])).slice(0, 4);
+            }
+        }
         const sameSemanticGroup = eligible.filter(item => item.semanticGroup && item.semanticGroup === fact.semanticGroup);
-        const source = sameSemanticGroup.length >= 3
+        const source = sameSemanticGroup.length >= 3 || strictSemantic
             ? sameSemanticGroup
             : [...sameSemanticGroup, ...eligible.filter(item => !sameSemanticGroup.includes(item))];
         const titles = distinct(source
@@ -6266,7 +6263,14 @@ window.KNOWLEDGE_ENGINE = (() => {
 
     function buildValueQuestion(fact, quizData) {
         const answer = formatValue(fact, fact.value);
-        const opts = distinct((fact.options || []).map(option => formatValue(fact, option)));
+        let rawOptions = fact.options || [];
+        if (isBoilingPointFact(fact)) {
+            const boilingValues = DATA()
+                .filter(item => (item.group === 'phase' || item.group === 'commonData') && isBoilingPointFact(item) && item.unit === fact.unit)
+                .map(item => item.value);
+            rawOptions = [fact.value, ...shuffle(distinct(boilingValues.filter(value => value !== fact.value))).slice(0,3)];
+        }
+        const opts = distinct(rawOptions.map(option => formatValue(fact, option)));
         if (opts.length < 4 || !opts.includes(answer)) return false;
         quizData.type = `常數：${GROUP_LABELS[fact.group]}｜數值辨識`;
         quizData.question = `${fact.title}${conditionText(fact)}的數值約為何？`;
@@ -6281,7 +6285,7 @@ window.KNOWLEDGE_ENGINE = (() => {
     }
 
     function buildMeaningQuestion(fact, pool, quizData) {
-        const opts = meaningOptions(fact, pool);
+        const opts = meaningOptions(fact, pool, fact.group === 'commonData');
         const answer = fact.reverseTitle || fact.title;
         const value = formatValue(fact, fact.value);
         if (opts.length < 4 || !opts.includes(answer)) return false;
@@ -6330,12 +6334,122 @@ window.KNOWLEDGE_ENGINE = (() => {
         return true;
     }
 
+
+    function buildMolarMassPools() {
+        const data = window.CALIBRATION_MOLAR_MASS_DATA;
+        const masses = { ...window.CALIBRATION_ATOMIC_MASSES, ...data.extraAtomicMasses };
+        const pools = { common: [], deep: [] };
+        const species = new Map();
+        const add = (f, n, tier) => species.set(f, { f, n, tier });
+
+        for (const item of window.CHEM_FORMULA_DATA) {
+            // 既有名稱辨識題中的亞錳酸鹽誘答不屬於本題庫。
+            if (item.g === 'manganite') continue;
+            const advanced = item.s === 'a' || /[()·]/.test(item.f);
+            add(item.f, item.n, advanced ? 'deep' : 'common');
+        }
+        for (const [symbol, name] of Object.entries(data.atoms)) {
+            add(symbol, name + '原子', Object.hasOwn(window.CALIBRATION_ATOMIC_MASSES, symbol) ? 'common' : 'deep');
+        }
+        for (const tier of ['common', 'deep']) {
+            for (const [formula, name] of data[tier]) add(formula, name, tier);
+            for (const [f, n] of data.isomers[tier]) species.set(f + ':' + n, { f, n, tier });
+        }
+
+        for (const { f, n, tier } of species.values()) {
+            const counts = Object.entries(window.FORMULA_ENGINE.parseFormula(f));
+            if (!counts.length || counts.some(([symbol]) => !Number.isFinite(masses[symbol]))) continue;
+            const mass = counts.reduce((sum, [symbol, count]) => sum + masses[symbol] * count, 0);
+            const formula = f.replace(/([A-Za-z)])([0-9]+)/g, (_, symbol, digits) =>
+                symbol + digits.replace(/[0-9]/g, digit => '₀₁₂₃₄₅₆₇₈₉'[digit]));
+            const terms = counts.map(([symbol, count]) => count === 1 ? masses[symbol] : count + ' × ' + masses[symbol]);
+            pools[tier].push({ label: n + '（' + formula + '）', mass, terms: terms.join(' + ') });
+        }
+        return pools;
+    }
+
+    let molarMassPools;
+    function buildMolarMassQuestion(type, tier, quizData) {
+        molarMassPools ||= buildMolarMassPools();
+        const pool = molarMassPools[tier];
+        if (pool.length < 4) return false;
+        const target = pool[Math.floor(Math.random() * pool.length)];
+        const formatMass = mass => String(Number(mass.toFixed(2))) + ' g/mol';
+        const targetMass = formatMass(target.mass);
+        // 依畫面顯示的精度排除同質量物質，也讓誘答彼此的莫耳質量不同。
+        const byMass = new Map();
+        for (const item of shuffle(pool)) {
+            const key = formatMass(item.mass);
+            if (key !== targetMass && !byMass.has(key)) byMass.set(key, item);
+        }
+        const nearby = [...byMass.values()].sort((a, b) => Math.abs(a.mass - target.mass) - Math.abs(b.mass - target.mass));
+        const wrong = shuffle(nearby.slice(0, 8)).slice(0, 3);
+        if (wrong.length < 3) return false;
+
+        const reverse = type === 55;
+        const optionLabel = item => reverse ? item.label : formatMass(item.mass);
+        quizData.type = reverse ? '莫耳質量｜由數值找物質' : '莫耳質量｜由物質求數值';
+        quizData.question = reverse
+            ? `採用高中常用近似原子量，下列何者的莫耳質量約為 ${targetMass}？`
+            : `採用高中常用近似原子量，${target.label}的莫耳質量約為多少？`;
+        quizData.answer = optionLabel(target);
+        quizData.forcedOpts = shuffle([target, ...wrong].map(optionLabel));
+        quizData.displayMode = 'text';
+        setCalibrationExplanation(quizData, '依指定化學式加總各元素的質量貢獻；水合物的結晶水也包含在內。',
+            target.terms + ' = ' + targetMass, target.label + '的莫耳質量約為 ' + targetMass + '。');
+        return true;
+    }
+
+    function buildCommonDataQuestion(tier, quizData) {
+        const allFacts = DATA().filter(item => item.group === 'commonData' && item.tier === tier);
+        const numericPool = allFacts.filter(item => item.kind !== 'custom');
+        const pool = numericPool.filter(item => {
+            if (isBoilingPointFact(item)) return numericPool.filter(candidate => isBoilingPointFact(candidate) && candidate.unit === item.unit).length >= 4;
+            return numericPool.filter(candidate => candidate.semanticGroup === item.semanticGroup && candidate.unit === item.unit).length >= 4;
+        });
+        const customPool = allFacts.filter(item => item.kind === 'custom');
+        if (customPool.length && (!pool.length || Math.random() < 0.2)) return buildCustomQuestion(customPool[0], quizData);
+        if (pool.length < 4 && !customPool.length) return false;
+        if (!pool.length && customPool.length) return buildCustomQuestion(customPool[0], quizData);
+        if (pool.length < 4) return false;
+        const fact = pool[Math.floor(Math.random() * pool.length)];
+        const value = formatValue(fact, fact.value);
+        const reverse = Math.random() < 0.5;
+        const correctTitle = fact.reverseTitle || fact.title;
+        const eligible = pool.filter(item => (isBoilingPointFact(fact)
+            ? isBoilingPointFact(item) && item.unit === fact.unit
+            : item.semanticGroup === fact.semanticGroup && item.unit === fact.unit)
+            && formatValue(item,item.value) !== value);
+        const distractors = shuffle(distinct(eligible.map(item => item.reverseTitle || item.title).filter(x => x !== correctTitle))).slice(0,3);
+        if (distractors.length < 3) return false;
+        quizData.type = '常用數據｜' + (tier === 'deep' ? '深度' : '常用') + '雙向辨識';
+        quizData.question = reverse ? '數值「' + value + '」' + (fact.condition ? '（' + fact.condition + '）' : '') + '對應下列哪一項？' : fact.title + conditionText(fact) + '的數值約為何？';
+        quizData.answer = reverse ? correctTitle : value;
+        let forwardValues;
+        if (isBoilingPointFact(fact)) {
+            forwardValues = numericPool.filter(item => isBoilingPointFact(item) && item.unit === fact.unit).map(item => item.value);
+        } else {
+            forwardValues = fact.options.length >= 4 ? fact.options : pool.map(item => item.value);
+        }
+        quizData.forcedOpts = shuffle(reverse
+            ? [correctTitle,...distractors]
+            : distinct([value,...shuffle(distinct(forwardValues.map(option => formatValue(fact, option)).filter(x => x !== value))).slice(0,3)]));
+        if (quizData.forcedOpts.length !== 4) return false;
+        quizData.displayMode = 'text';
+        applyKnowledgeExplanation(fact, reverse ? 'meaning' : 'value', reverse ? value : quizData.answer, quizData);
+        quizData._knowledgeFact = fact;
+        quizData._knowledgeQuestionMode = reverse ? 'meaning' : 'value';
+        return true;
+    }
+
     function generate(type, quizData) {
         const group = TYPE_GROUP[type];
         if (!group) return false;
         const selected = window.knowledgeSelectedSubtypes || {};
         if (selected[group] !== true) return false;
         const tier = window.knowledgeMode === 'deep' ? 'deep' : 'common';
+        if (group === 'molarMass') return buildMolarMassQuestion(type, tier, quizData);
+        if (group === 'commonData') return buildCommonDataQuestion(tier, quizData);
         const pool = DATA().filter(item => item.group === group && item.tier === tier);
         if (!pool.length) return false;
         const fact = pool[Math.floor(Math.random() * pool.length)];
@@ -6520,6 +6634,38 @@ window.KNOWLEDGE_ENGINE = (() => {
     phase('ph-naphthalene-mp', '萘的熔點', '80.2', '°C', ['80.2', '5.5', '113.7', '218'], '1 atm', '常見有機固體物性。', 'deep');
     phase('ph-nacl-mp', '氯化鈉的熔點', '801', '°C', ['801', '100', '444.7', '1465'], '1 atm', '離子晶體物性。', 'deep');
     phase('ph-sulfur-mp', '硫的熔點', '115', '°C', ['115', '113.7', '80.2', '444.7'], '1 atm', '常見非金屬物性。', 'deep');
+
+    // 常用數據沿用光譜與物性原資料，並新增溶液依數性質與生理情境。
+    facts.filter(f => f.group === 'hydrogen' || f.group === 'phase').forEach(f => facts.push({...f, group:'commonData'}));
+    add('cd-vapor-25', 'commonData', 'common', '純水在25 °C的飽和蒸氣壓', '3.17', 'kPa', ['3.17','2.34','5.62','12.3'], '純水、25 °C', '約23.8 mmHg；題目固定以kPa表示。', { semanticGroup: 'commonData:vapor-kpa' });
+    add('cd-vapor-20', 'commonData', 'common', '純水在20 °C的飽和蒸氣壓', '2.34', 'kPa', ['2.34','3.17','5.62','12.3'], '純水、20 °C', '水的蒸氣壓會隨溫度上升而增加。', { semanticGroup: 'commonData:vapor-kpa' });
+    add('cd-vapor-35', 'commonData', 'common', '純水在35 °C的飽和蒸氣壓', '5.62', 'kPa', ['5.62','2.34','3.17','12.3'], '純水、35 °C', '水的蒸氣壓會隨溫度上升而增加。', { semanticGroup: 'commonData:vapor-kpa' });
+    add('cd-vapor-50', 'commonData', 'common', '純水在50 °C的飽和蒸氣壓', '12.3', 'kPa', ['12.3','5.62','3.17','2.34'], '純水、50 °C', '水的蒸氣壓會隨溫度上升而增加。', { semanticGroup: 'commonData:vapor-kpa' });
+    add('cd-kf-water', 'commonData', 'common', '水的凝固點下降常數 Kf', '1.86', '°C·kg·mol⁻¹', ['1.86','0.512','5.12','2.53'], '溶劑為水', 'ΔTf=Kf·m；不含溶質粒子因子。', { semanticGroup: 'commonData:colligative-constants' });
+    add('cd-kb-water', 'commonData', 'common', '水的沸點上升常數 Kb', '0.512', '°C·kg·mol⁻¹', ['0.512','1.86','5.12','2.53'], '溶劑為水', 'ΔTb=Kb·m；不含溶質粒子因子。', { semanticGroup: 'commonData:colligative-constants' });
+    add('cd-kf-benzene', 'commonData', 'common', '苯的凝固點下降常數 Kf', '5.12', '°C·kg·mol⁻¹', ['5.12','1.86','2.53','0.512'], '溶劑為苯', 'ΔTf=Kf·m；不含溶質粒子因子。', { semanticGroup: 'commonData:colligative-constants' });
+    add('cd-kb-benzene', 'commonData', 'common', '苯的沸點上升常數 Kb', '2.53', '°C·kg·mol⁻¹', ['2.53','0.512','5.12','1.86'], '溶劑為苯', 'ΔTb=Kb·m；不含溶質粒子因子。', { semanticGroup: 'commonData:colligative-constants' });
+    add('cd-blood-osmotic', 'commonData', 'common', '血液平均滲透壓', '7.7', 'atm', ['7.7','2.54','5.08','7.62'], '人體、37 °C附近；高中課堂近似值', '生理情境近似數據，非所有實測條件通用。', { semanticGroup: 'commonData:osmotic-atm' });
+    add('cd-glucose-01-osmotic', 'commonData', 'common', '0.10 mol/L葡萄糖水溶液的滲透壓', '2.54', 'atm', ['2.54','5.08','7.62','7.7'], '理想稀溶液、37 °C；葡萄糖不解離', '依Π=MRT估算，R=0.08206 L·atm·mol⁻¹·K⁻¹。', { semanticGroup: 'commonData:osmotic-atm' });
+    add('cd-glucose-02-osmotic', 'commonData', 'common', '0.20 mol/L葡萄糖水溶液的滲透壓', '5.08', 'atm', ['5.08','2.54','7.62','7.7'], '理想稀溶液、37 °C；葡萄糖不解離', '依Π=MRT估算，R=0.08206 L·atm·mol⁻¹·K⁻¹。', { semanticGroup: 'commonData:osmotic-atm' });
+    add('cd-glucose-03-osmotic', 'commonData', 'common', '0.30 mol/L葡萄糖水溶液的滲透壓', '7.62', 'atm', ['7.62','5.08','2.54','7.7'], '理想稀溶液、37 °C；葡萄糖不解離', '依Π=MRT估算，R=0.08206 L·atm·mol⁻¹·K⁻¹。', { semanticGroup: 'commonData:osmotic-atm' });
+    add('cd-saline', 'commonData', 'common', '0.9%生理食鹽水的NaCl含量', '0.9', 'g/100 mL', ['0.9','0.45','3.0','5.0'], '質量／體積百分濃度', '每100 mL溶液含0.9 g NaCl。', { semanticGroup: 'commonData:saline-percent' });
+    add('cd-saline-half', 'commonData', 'common', '0.45%半張生理食鹽水的NaCl含量', '0.45', 'g/100 mL', ['0.45','0.9','3.0','5.0'], '質量／體積百分濃度', '每100 mL溶液含0.45 g NaCl。', { semanticGroup: 'commonData:saline-percent' });
+    add('cd-saline-3', 'commonData', 'common', '3.0%高張食鹽水的NaCl含量', '3.0', 'g/100 mL', ['3.0','0.9','0.45','5.0'], '質量／體積百分濃度', '每100 mL溶液含3.0 g NaCl。', { semanticGroup: 'commonData:saline-percent' });
+    add('cd-saline-5', 'commonData', 'common', '5.0%食鹽水的NaCl含量', '5.0', 'g/100 mL', ['5.0','3.0','0.9','0.45'], '質量／體積百分濃度', '每100 mL溶液含5.0 g NaCl。', { semanticGroup: 'commonData:saline-percent' });
+    add('cd-vapor-deep', 'commonData', 'deep', '水在25 °C的飽和蒸氣壓', '23.8', 'mmHg', ['23.8','17.5','42.2','92.5'], '純水、25 °C', '與3.17 kPa為同一數值，深度題固定使用mmHg。', { semanticGroup: 'commonData:vapor-mmhg' });
+    add('cd-vapor-20-deep', 'commonData', 'deep', '水在20 °C的飽和蒸氣壓', '17.5', 'mmHg', ['17.5','23.8','42.2','92.5'], '純水、20 °C', '水的蒸氣壓會隨溫度上升而增加。', { semanticGroup: 'commonData:vapor-mmhg' });
+    add('cd-vapor-35-deep', 'commonData', 'deep', '水在35 °C的飽和蒸氣壓', '42.2', 'mmHg', ['42.2','17.5','23.8','92.5'], '純水、35 °C', '水的蒸氣壓會隨溫度上升而增加。', { semanticGroup: 'commonData:vapor-mmhg' });
+    add('cd-vapor-50-deep', 'commonData', 'deep', '水在50 °C的飽和蒸氣壓', '92.5', 'mmHg', ['92.5','42.2','23.8','17.5'], '純水、50 °C', '水的蒸氣壓會隨溫度上升而增加。', { semanticGroup: 'commonData:vapor-mmhg' });
+    add('cd-osmotic-deep', 'commonData', 'deep', '稀溶液滲透壓公式', 'Π=iMRT', '', ['Π=iMRT','Π=MRT/i','Π=iRT/M','Π=RT/(iM)'], '理想稀溶液、絕對溫度', 'i為有效粒子數因子。', {kind:'custom', modes:['custom']});
+    add('cd-water-kf-deep', 'commonData', 'deep', '水的凝固點下降常數', '1.86', '°C·kg·mol⁻¹', ['1.86','0.512','5.12','2.53'], '溶劑為水；稀溶液', '凝固點下降與重量莫耳濃度成正比。', { semanticGroup: 'commonData:colligative-deep' });
+    add('cd-water-kb-deep', 'commonData', 'deep', '水的沸點上升常數', '0.512', '°C·kg·mol⁻¹', ['0.512','1.86','5.12','2.53'], '溶劑為水；稀溶液', '沸點上升與重量莫耳濃度成正比。', { semanticGroup: 'commonData:colligative-deep' });
+    add('cd-benzene-kf-deep', 'commonData', 'deep', '苯的凝固點下降常數', '5.12', '°C·kg·mol⁻¹', ['5.12','1.86','2.53','0.512'], '溶劑為苯；稀溶液', '凝固點下降與重量莫耳濃度成正比。', { semanticGroup: 'commonData:colligative-deep' });
+    add('cd-benzene-kb-deep', 'commonData', 'deep', '苯的沸點上升常數', '2.53', '°C·kg·mol⁻¹', ['2.53','0.512','5.12','1.86'], '溶劑為苯；稀溶液', '沸點上升與重量莫耳濃度成正比。', { semanticGroup: 'commonData:colligative-deep' });
+    add('cd-blood-osmotic-deep', 'commonData', 'deep', '血液平均滲透壓', '7.7', 'atm', ['7.7','2.54','5.08','3.81'], '人體、37 °C附近；高中課堂近似值', '生理情境近似數據，非所有實測條件通用。', { semanticGroup: 'commonData:osmotic-deep' });
+    add('cd-glucose-01-osmotic-deep', 'commonData', 'deep', '0.10 mol/L葡萄糖水溶液的滲透壓', '2.54', 'atm', ['2.54','5.08','7.7','3.81'], '理想稀溶液、37 °C；葡萄糖不解離', '依Π=MRT估算，R=0.08206 L·atm·mol⁻¹·K⁻¹。', { semanticGroup: 'commonData:osmotic-deep' });
+    add('cd-glucose-02-osmotic-deep', 'commonData', 'deep', '0.20 mol/L葡萄糖水溶液的滲透壓', '5.08', 'atm', ['5.08','2.54','7.7','3.81'], '理想稀溶液、37 °C；葡萄糖不解離', '依Π=MRT估算，R=0.08206 L·atm·mol⁻¹·K⁻¹。', { semanticGroup: 'commonData:osmotic-deep' });
+    add('cd-cacl2-osmotic-deep', 'commonData', 'deep', '0.05 mol/L氯化鈣理想溶液的滲透壓', '3.82', 'atm', ['3.82','2.54','5.08','7.7'], '理想稀溶液、37 °C；CaCl₂完全解離，i=3', '依Π=iMRT估算，R=0.08206 L·atm·mol⁻¹·K⁻¹。', { semanticGroup: 'commonData:osmotic-deep' });
 
     // 4. 單位與量綱 ---------------------------------------------------------
     const unit = (id, tier, title, answer, options, note, extra = {}) => add(id, 'units', tier, title, answer, '', options, '', note, {
