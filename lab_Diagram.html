@@ -177,10 +177,13 @@
             color: #1d4ed8;
         }
     </style>
+<link rel="stylesheet" href="lab_studio.css">
+<script defer src="pulso_icons.js?v=20261212-b"></script>
+<script defer src="lab_studio.js"></script>
 </head>
-<body>
+<body data-lab="diagram">
 
-<button class="close-btn" onclick="closeLab()" title="關閉">✕</button>
+<button class="close-btn" onclick="closeLab()" title="關閉"><span data-pulso-slot="x"></span></button>
 
 <div class="main-container">
     <div class="canvas-section" id="chartArea">
@@ -199,14 +202,14 @@
                     <label>輸入溫度 <span id="unitT_label" class="unit-clickable" onclick="toggleTUnit()">℃</span></label>
                     <div class="input-group">
                         <input type="number" id="inputT" value="25">
-                        <button id="lockT" class="lock-btn" title="固定溫度">🔓</button>
+                        <button id="lockT" class="lock-btn" title="固定溫度"><span data-pulso-slot="lock-open"></span></button>
                     </div>
                 </div>
                 <div>
                     <label>輸入壓力 <span id="unitP_label" class="unit-clickable" onclick="togglePUnit()">atm</span></label>
                     <div class="input-group">
                         <input type="number" id="inputP" value="1" step="0.1">
-                        <button id="lockP" class="lock-btn" title="固定壓力">🔓</button>
+                        <button id="lockP" class="lock-btn" title="固定壓力"><span data-pulso-slot="lock-open"></span></button>
                     </div>
                 </div>
             </div>
@@ -368,12 +371,12 @@
         const y25 = pToY(ref25P);
 
         // 1. 座標軸
-        ctx.strokeStyle = "#000"; ctx.lineWidth = isMobile ? 2 : 3;
+        ctx.strokeStyle = "#ded5c8"; ctx.lineWidth = isMobile ? 2 : 3;
         ctx.beginPath();
         ctx.moveTo(x0, cfg.marginTop); ctx.lineTo(x0, y0);
         ctx.lineTo(w - cfg.marginRight, y0);
         ctx.stroke();
-        ctx.fillStyle = "#000"; ctx.font = axisFont;
+        ctx.fillStyle = "#f3f0eb"; ctx.font = axisFont;
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         const vStep = isMobile ? 14 : 20;
         let vY = cfg.marginTop + vStep * 0.6;
@@ -385,7 +388,7 @@
         ctx.fillText("(P)", pressureX, vY + vStep * 2 + 2);
         
         // 1. 軸標題：溫度 (T) 移至橫軸下方右側 (藍框位置)
-        ctx.fillStyle = "#000";
+        ctx.fillStyle = "#f3f0eb";
         ctx.textAlign = "right"; ctx.textBaseline = "top";
         ctx.fillText("溫度 (T)", w - cfg.marginRight, y0 + (isMobile ? 18 : 35));
         ctx.textAlign = "left";
@@ -445,7 +448,7 @@
 
         // 4. 三相曲線（固液線通過三相點與 1/2 atm 熔點，無 offset）
         const meltTEnd = getMeltT(cfg.maxP);
-        ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = isMobile ? 3 : 5;
+        ctx.strokeStyle = "#ebc58c"; ctx.lineWidth = isMobile ? 3 : 5;
         ctx.beginPath(); for (let t = 0; t <= cfg.tpT; t += 2) ctx.lineTo(tToX(t), pToY(getSubP(t))); ctx.stroke();
         ctx.beginPath(); for (let t = cfg.tpT; t <= cfg.cpT; t += 2) ctx.lineTo(tToX(t), pToY(getVapP(t))); ctx.stroke();
         ctx.beginPath();
@@ -567,8 +570,8 @@
         const isMobile = window.innerWidth < 992;
         const mx = tToX(t), my = pToY(p);
         const r = isMobile ? 5 : 8;
-        ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(mx, my, r, 0, 7); ctx.fill();
-        ctx.fillStyle = "#000"; ctx.font = isMobile ? "bold 11px Arial" : "bold 20px Arial";
+        ctx.fillStyle = "#f3f0eb"; ctx.beginPath(); ctx.arc(mx, my, r, 0, 7); ctx.fill();
+        ctx.fillStyle = "#f3f0eb"; ctx.font = isMobile ? "bold 11px Arial" : "bold 20px Arial";
         ctx.textAlign = "left"; ctx.textBaseline = "middle";
         if (txt === "三相點 (T)") {
             if (isMobile) {
@@ -790,7 +793,8 @@
 
     btnLockT.onclick = () => {
         isTLocked = !isTLocked;
-        btnLockT.innerText = isTLocked ? "🔒" : "🔓";
+        btnLockT.replaceChildren(studioIcon(isTLocked ? "lock" : "lock-open"));
+        btnLockT.setAttribute("aria-pressed",isTLocked);
         btnLockT.classList.toggle('locked', isTLocked);
         inputT.disabled = isTLocked;
         if (isTLocked) syncFromInputs();
@@ -798,7 +802,8 @@
 
     btnLockP.onclick = () => {
         isPLocked = !isPLocked;
-        btnLockP.innerText = isPLocked ? "🔒" : "🔓";
+        btnLockP.replaceChildren(studioIcon(isPLocked ? "lock" : "lock-open"));
+        btnLockP.setAttribute("aria-pressed",isPLocked);
         btnLockP.classList.toggle('locked', isPLocked);
         inputP.disabled = isPLocked;
         if (isPLocked) syncFromInputs();

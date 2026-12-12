@@ -1141,12 +1141,15 @@
             }
         }
     </style>
+<link rel="stylesheet" href="lab_studio.css">
+<script defer src="pulso_icons.js?v=20261212-b"></script>
+<script defer src="lab_studio.js"></script>
 </head>
 
-<body>
+<body data-lab="organic">
 
     <header class="area-1-header">
-        <div class="hamburger" id="ham" onclick="toggleDrawer()"><span></span><span></span><span></span></div>
+        <div id="ham"></div>
         <div class="header-title-wrap">
             <div class="main-title">ORGANIC</div>
             <div class="sub-title">ANALYSIS</div>
@@ -1154,12 +1157,12 @@
         <div style="display: flex; gap: 10px; align-items: center;">
             <div class="top-btn" onclick="location.reload()">RESET</div>
             <div class="top-btn" style="width: 32px; text-align: center; padding: 5px 0;"
-                onclick="window.parent.postMessage('closeOrganicLab', '*')">✕</div>
+                onclick="window.parent.postMessage('closeOrganicLab', '*')"><span data-pulso-slot="x"></span></div>
         </div>
     </header>
 
     <nav class="area-2-substrate" id="substrateBar">
-        <div style="opacity: 0.3; font-size: 0.65rem; letter-spacing: 4px;">Waiting for reagent...</div>
+        <div style="opacity: 0.3; font-size: 0.65rem; letter-spacing: 4px;">請先選擇試劑</div>
     </nav>
 
     <div class="scroll-wrapper">
@@ -1192,13 +1195,13 @@
                 <div class="eq-content" id="equationContent">---</div>
             </div>
             <div class="area-5-report">
-                <div class="report-content" id="reportContent">請開啟左側選單選擇鑑定試劑。</div>
+                <div class="report-content" id="reportContent">請點選下方「選擇試劑」。</div>
             </div>
         </footer>
     </div>
 
     <div class="drawer" id="drawer">
-        <div style="font-size: 0.6rem; letter-spacing: 5px; opacity: 0.4; margin-bottom: 40px;">REAGENT REPOSITORY</div>
+        <div style="font-size: 0.6rem; letter-spacing: 5px; opacity: 0.4; margin-bottom: 40px;">選擇鑑定試劑</div>
         <!-- 第一階段：烴類與不飽和度 -->
         <button class="reagent-btn" id="btn-br2" onclick="initExperiment('br2')">溴的四氯化碳試驗<span
                 class="reagent-en">(Bromine in Carbon Tetrachloride Test)</span><span class="reagent-desc">檢驗烯、炔的 π
@@ -2901,8 +2904,8 @@ H</text><path stroke="none" fill="white" transform="matrix(0.0833333 0 0 0.08333
                 tToggle.className = `temp-toggle ${tempState}-active`;
                 tToggle.innerHTML = `
                     <div class="temp-slider"></div>
-                    <div class="temp-icon icon-cool">❄️</div>
-                    <div class="temp-icon icon-heat">🔥</div>
+                    <div class="temp-icon icon-cool"><span data-pulso-slot="snowflake"></span></div>
+                    <div class="temp-icon icon-heat">加熱</div>
                 `;
                 tToggle.onclick = () => {
                     tempState = (tempState === 'cool' ? 'heat' : 'cool');
@@ -2989,16 +2992,6 @@ H</text><path stroke="none" fill="white" transform="matrix(0.0833333 0 0 0.08333
             activeReagent = type;
             currentSubIdx = -1;
             const btn = document.getElementById('btn-' + type);
-            const isMobile = window.matchMedia("(max-width: 1024px)").matches;
-
-            // 手機端第一次點擊邏輯：若按鈕沒被標記 focus-pending，則先發亮並 return
-            if (isMobile && btn && !btn.classList.contains('focus-pending')) {
-                document.querySelectorAll('.reagent-btn').forEach(b => b.classList.remove('active', 'focus-pending'));
-                btn.classList.add('focus-pending');
-                return;
-            }
-
-            // 第二次點擊或電腦版：正式選取並執行
             document.querySelectorAll('.reagent-btn').forEach(b => b.classList.remove('active', 'focus-pending'));
             if (btn) btn.classList.add('active');
             tempState = 'cool'; // 重置溫度狀態
@@ -3021,7 +3014,7 @@ H</text><path stroke="none" fill="white" transform="matrix(0.0833333 0 0 0.08333
 
                 activeSubObject = null;
                 renderSubstrateBar();
-                document.getElementById('reportContent').innerText = "已裝填新試劑。請選擇上方受質進行檢驗。";
+                document.getElementById('reportContent').innerText = "已裝填新試劑。請選擇下方受質進行檢驗。";
                 if (btn) btn.classList.add('active');
             }, 450);
         }

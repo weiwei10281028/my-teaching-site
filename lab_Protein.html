@@ -397,8 +397,11 @@
             #viewer-container, #myViewer { touch-action: none; }
         }
     </style>
+<link rel="stylesheet" href="lab_studio.css">
+<script defer src="pulso_icons.js?v=20261212-b"></script>
+<script defer src="lab_studio.js"></script>
 </head>
-<body>
+<body data-lab="protein">
 
 <div id="sidebar">
     <div class="app-header">
@@ -470,7 +473,7 @@
     </div>
 </div>
 
-<button type="button" id="viewer-close-btn" onclick="closeLab()" title="關閉">✕</button>
+<button type="button" id="viewer-close-btn" onclick="closeLab()" title="關閉"><span data-pulso-slot="x"></span></button>
 
 <div id="viewer-container">
     <div id="aminoAcidOverlay" aria-hidden="true">
@@ -489,15 +492,20 @@
         if (window.self === window.top) window.history.back();
     }
 
-    const viewer = new PDBeMolstarPlugin();
+    const viewer = window.PDBeMolstarPlugin ? new PDBeMolstarPlugin() : null;
     
     window.onload = () => {
+        if (!viewer) {
+            document.getElementById('myViewer').textContent = '蛋白質檢視器無法載入，請確認網路連線後重試。';
+            document.querySelectorAll('#sidebar button, .lab-rail button, #sidebar input').forEach(b=>b.disabled=true);
+            return;
+        }
         // 從 protein_lab 資料夾載入 .cif，不透過 API
         viewer.render(document.getElementById('myViewer'), {
             customData: { url: 'protein_lab/1ubq.cif', format: 'cif' },
             hideControls: true,
             hideCanvasControls: ['expand', 'controlToggle', 'controlInfo', 'selection', 'animation', 'trajectory'],
-            bgColor: {r: 255, g: 255, b: 255},
+            bgColor: {r: 5, g: 5, b: 5},
             visualStyle: 'cartoon',
             loadWater: true
         });
@@ -658,13 +666,13 @@
         viewer.visual.toggleSpin(isSpin);
 
         p.canvas3d.setProps({
-            renderer: { backgroundColor: 0xFFFFFF, transparentBackground: false },
+            renderer: { backgroundColor: 0x050505, transparentBackground: false },
             postprocessing: {
                 outline: isOutline ? { name: 'on', params: { color: 0x000000, threshold: 0.35, scale: 1.0 } } : { name: 'off', params: {} },
                 occlusion: { name: 'off' }, 
                 shadow: { name: 'off' }
             },
-            cameraFog: isFog ? { name: 'on', params: { intensity: 45, color: 0xFFFFFF } } : { name: 'off', params: {} }
+            cameraFog: isFog ? { name: 'on', params: { intensity: 45, color: 0x050505 } } : { name: 'off', params: {} }
         });
     }
 

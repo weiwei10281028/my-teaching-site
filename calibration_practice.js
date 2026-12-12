@@ -367,7 +367,7 @@ window.CalibrationPractice = (() => {
                 b.className='hybrid-type-card practice-card';
                 b.dataset.type=d.key;
                 if(!knowledge)b.dataset.calc='true';
-                b.innerHTML='<span class="hybrid-type-check"><span class="hybrid-type-check-mark">✓</span></span>'+
+                b.innerHTML='<span class="hybrid-type-check"><span class="hybrid-type-check-mark"><span data-pulso-slot="check"></span></span></span>'+
                     '<span class="hybrid-type-name">'+d.name+'</span>'+
                     (knowledge?'':'<small>'+(d.required?'必修':'選修')+'</small>');
                 b.onclick=()=>mark(b,!b.classList.contains('selected'));

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Equilibrium Solver Pro 2.0</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
     <style>
@@ -608,10 +608,13 @@
             }
         }
     </style>
+<link rel="stylesheet" href="lab_studio.css">
+<script defer src="pulso_icons.js?v=20261212-b"></script>
+<script defer src="lab_studio.js"></script>
 </head>
-<body class="p-8">
+<body data-lab="calc" class="p-8">
     <!-- 關閉按鈕（只在 iframe 中顯示） -->
-    <button class="k-calc-close-btn" onclick="closeKCalculatorWindow()" title="關閉">×</button>
+    <button class="k-calc-close-btn" onclick="closeKCalculatorWindow()" title="關閉"><span data-pulso-slot="x"></span></button>
 
     <div class="max-w-7xl mx-auto">
         
@@ -621,13 +624,13 @@
             <div class="equation-controls-mobile">
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-slate-600">反應物</span>
-                    <button onclick="addSpecies('reactants')" class="w-5 h-5 flex items-center justify-center bg-blue-500/10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-xs"><i class="bi bi-plus"></i></button>
-                    <button onclick="removeSpecies('reactants')" class="w-5 h-5 flex items-center justify-center bg-red-500/10 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-colors text-xs"><i class="bi bi-dash"></i></button>
+                    <button onclick="addSpecies('reactants')" class="w-5 h-5 flex items-center justify-center bg-blue-500/10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-xs"><span role="img" aria-label="增加"><span data-pulso-slot="plus"></span></span></button>
+                    <button onclick="removeSpecies('reactants')" class="w-5 h-5 flex items-center justify-center bg-red-500/10 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-colors text-xs"><span role="img" aria-label="減少"><span data-pulso-slot="minus"></span></span></button>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-slate-600">生成物</span>
-                    <button onclick="addSpecies('products')" class="w-5 h-5 flex items-center justify-center bg-blue-500/10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-xs"><i class="bi bi-plus"></i></button>
-                    <button onclick="removeSpecies('products')" class="w-5 h-5 flex items-center justify-center bg-red-500/10 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-colors text-xs"><i class="bi bi-dash"></i></button>
+                    <button onclick="addSpecies('products')" class="w-5 h-5 flex items-center justify-center bg-blue-500/10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-xs"><span role="img" aria-label="增加"><span data-pulso-slot="plus"></span></span></button>
+                    <button onclick="removeSpecies('products')" class="w-5 h-5 flex items-center justify-center bg-red-500/10 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-colors text-xs"><span role="img" aria-label="減少"><span data-pulso-slot="minus"></span></span></button>
                 </div>
             </div>
             <!-- 下方：方程式內容 -->
@@ -665,10 +668,10 @@
             <!-- 垃圾桶按鈕和說明按鈕（放在K區塊右側） -->
             <div class="k-block-mobile-actions">
                 <button onclick="resetData()" class="k-mobile-trash-btn bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 w-10 h-10 rounded-full transition-all flex items-center justify-center shrink-0 border border-slate-100" title="Reset All">
-                    <i class="bi bi-trash3-fill text-base"></i>
+                    <span role="img" aria-label="重置"><span data-pulso-slot="refresh-ccw"></span></span>
                 </button>
                 <button onclick="showHelpInfo()" class="k-mobile-help-btn bg-blue-50 hover:bg-blue-100 text-blue-600 hover:text-blue-700 w-10 h-10 rounded-full transition-all flex items-center justify-center shrink-0 border border-blue-200" title="說明">
-                    <i class="bi bi-question-circle-fill text-base"></i>
+                    <span role="img" aria-label="說明"><span data-pulso-slot="circle-question-mark"></span></span>
                 </button>
             </div>
         </div>
@@ -678,22 +681,22 @@
             <!-- 左側：功能按鈕與方程式 -->
             <div class="flex-1 flex items-center gap-6 min-w-0">
                 <button onclick="resetData()" class="bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 w-11 h-11 rounded-full transition-all flex items-center justify-center shrink-0 border border-slate-100" title="Reset All">
-                    <i class="bi bi-trash3-fill text-lg"></i>
+                    <span role="img" aria-label="重置"><span data-pulso-slot="refresh-ccw"></span></span>
                 </button>
 
                 <div class="flex items-center gap-2 overflow-x-auto py-2">
                     <div id="reactants-eq" class="flex items-center gap-2"></div>
                     <div class="flex flex-col gap-1 ml-1 shrink-0">
-                        <button onclick="addSpecies('reactants')" class="w-6 h-6 flex items-center justify-center bg-blue-500/10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><i class="bi bi-plus"></i></button>
-                        <button onclick="removeSpecies('reactants')" class="w-6 h-6 flex items-center justify-center bg-red-500/10 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-colors"><i class="bi bi-dash"></i></button>
+                        <button onclick="addSpecies('reactants')" class="w-6 h-6 flex items-center justify-center bg-blue-500/10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><span role="img" aria-label="增加"><span data-pulso-slot="plus"></span></span></button>
+                        <button onclick="removeSpecies('reactants')" class="w-6 h-6 flex items-center justify-center bg-red-500/10 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-colors"><span role="img" aria-label="減少"><span data-pulso-slot="minus"></span></span></button>
                     </div>
                     
                     <div class="text-4xl text-slate-200 px-6 italic shrink-0">⇌</div>
 
                     <div id="products-eq" class="flex items-center gap-2"></div>
                     <div class="flex flex-col gap-1 ml-1 shrink-0">
-                        <button onclick="addSpecies('products')" class="w-6 h-6 flex items-center justify-center bg-blue-500/10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><i class="bi bi-plus"></i></button>
-                        <button onclick="removeSpecies('products')" class="w-6 h-6 flex items-center justify-center bg-red-500/10 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-colors"><i class="bi bi-dash"></i></button>
+                        <button onclick="addSpecies('products')" class="w-6 h-6 flex items-center justify-center bg-blue-500/10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><span role="img" aria-label="增加"><span data-pulso-slot="plus"></span></span></button>
+                        <button onclick="removeSpecies('products')" class="w-6 h-6 flex items-center justify-center bg-red-500/10 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-colors"><span role="img" aria-label="減少"><span data-pulso-slot="minus"></span></span></button>
                     </div>
                 </div>
             </div>

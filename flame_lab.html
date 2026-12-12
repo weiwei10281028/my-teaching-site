@@ -4,24 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>光譜實驗室</title>
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --hud-cyan: #00f2ff;
-            --hud-amber: #ffb700;
-            --bg-dark: #020617;
-            --panel-glass: rgba(15, 23, 42, 0.95);
-            --text-main: #e2e8f0;
-            --glow: 0 0 20px rgba(0, 242, 255, 0.4);
+            --apple-ease: cubic-bezier(0.4, 0, 0.2, 1);
+            --pearl-bg: #051622;
+            --pearl-gold: #deb887;
+            --pearl-gold-dark: #c4a484;
+            --pearl-panel: rgba(5, 35, 40, 0.75);
+            --pearl-text: #ced4da;
+            --pearl-text-dim: #7a8a8c;
+            --pearl-border: rgba(222, 184, 135, 0.15);
+            --glass-blur: blur(25px);
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
         body {
             margin: 0;
-            background: var(--bg-dark);
-            color: var(--text-main);
-            font-family: 'Rajdhani', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--pearl-bg);
+            background-image:
+                radial-gradient(circle at 50% -20%, #0a3d42 0%, transparent 60%),
+                radial-gradient(circle at 0% 100%, #042124 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--pearl-text);
+            font-family: 'Inter', 'Noto Serif TC', serif;
             height: 100vh;
             display: flex;
             flex-direction: column;
@@ -30,29 +37,54 @@
 
         .header {
             height: 70px;
-            padding: 0 30px;
-            background: rgba(0, 242, 255, 0.05);
-            border-bottom: 2px solid var(--hud-cyan);
+            padding: 0 40px;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid var(--pearl-border);
+            backdrop-filter: var(--glass-blur);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            backdrop-filter: blur(10px);
             z-index: 100;
         }
 
         .system-title {
-            font-size: 1.8rem;
             font-weight: 700;
-            letter-spacing: 4px;
-            text-shadow: var(--glow);
-            color: #fff;
+            font-size: 1.3rem;
+            letter-spacing: -0.5px;
+            color: var(--pearl-text);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .system-title small {
+            font-weight: 300;
+            opacity: 0.5;
+            letter-spacing: 1px;
+            font-size: 0.8rem;
         }
 
         .wavelength-label {
-            color: #fff !important; 
-            font-size: 1.1rem !important; 
-            font-weight: 700;
-            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            color: var(--pearl-text) !important;
+            font-size: 1rem !important;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+        /* 右上角圓形退出按鈕 */
+        .lab-exit-btn {
+            position: absolute; top: 15px; right: 20px;
+            width: 32px; height: 32px; border-radius: 50%;
+            background: rgba(0, 0, 0, 0.4); border: 1.5px solid var(--pearl-gold);
+            color: var(--pearl-gold); display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 1000; transition: 0.3s; font-size: 1.1rem;
+            backdrop-filter: blur(5px); font-family: sans-serif; font-weight: bold;
+        }
+        .lab-exit-btn:hover {
+            background: var(--pearl-gold);
+            color: #000;
+            box-shadow: 0 0 15px var(--pearl-gold);
         }
 
         .info-btn {
@@ -105,22 +137,149 @@
 
         .side-panel {
             width: 380px;
-            background: var(--panel-glass);
-            border-right: 2px solid rgba(0, 242, 255, 0.2);
-            padding: 25px;
+            background: var(--pearl-panel);
+            backdrop-filter: var(--glass-blur);
+            border-right: 1px solid var(--pearl-border);
+            padding: 30px 25px; /* 修正：增加左右間距的平衡感 */
             display: flex;
             flex-direction: column;
             gap: 25px;
             overflow-y: auto;
         }
 
+        /* 全新精品數據卡片風格 */
+        .analysis-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--pearl-border);
+            border-radius: 20px;
+            padding: 16px 20px;
+            /* 電腦版尺寸優化：高度大幅縮減，寬度維持比例 */
+            width: 280px;
+            height: 210px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: 0.4s var(--apple-ease);
+        }
+
+        .data-value-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px; /* 縮小間距 */
+        }
+
+        .data-value {
+            font-size: 1.8rem; /* 配合方框縮小字體 */
+            font-weight: 700;
+            color: var(--pearl-text);
+            font-family: 'Inter', sans-serif;
+            letter-spacing: -1px;
+            line-height: 1.1;
+        }
+
+        /* 內容捲動區與細滑桿設計 */
+        .data-scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+            margin-top: 10px;
+        }
+
+        /* 午夜珍珠風格細滑桿 */
+        .data-scroll-area::-webkit-scrollbar {
+            width: 3px;
+        }
+        .data-scroll-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .data-scroll-area::-webkit-scrollbar-thumb {
+            background: var(--pearl-gold);
+            border-radius: 10px;
+            opacity: 0.3;
+        }
+
+        .data-tag {
+            font-size: 0.95rem;
+            color: var(--pearl-gold);
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+
+        .data-tag::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            background: var(--pearl-gold);
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        .data-value-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .data-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--pearl-text);
+            font-family: 'Inter', sans-serif;
+            letter-spacing: -1px;
+        }
+
+        .data-unit {
+            font-size: 1rem;
+            font-weight: 400;
+            color: var(--pearl-text-dim);
+            margin-left: 5px;
+        }
+
+        .orbital-transition {
+            font-size: 1rem !important;
+            color: var(--pearl-gold);
+            opacity: 0.7;
+            font-family: 'Inter', sans-serif;
+            margin-left: 12px;
+            font-weight: 300;
+            background: rgba(222, 184, 135, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .data-details {
+            font-size: 0.9rem;
+            color: var(--pearl-text-dim);
+            line-height: 1.8;
+            font-family: 'Inter', sans-serif;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding-top: 12px;
+        }
+
         .viewport {
             flex: 1;
             position: relative;
-            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            background: radial-gradient(circle at center, #0a242d 0%, #051622 100%);
             display: flex;
             justify-content: center;
             align-items: center;
+            border-radius: 0;
+            transition: background 0.8s var(--apple-ease);
         }
         /* 實體鈷玻璃片 */
         #cobalt-lens-overlay {
@@ -162,9 +321,9 @@
 
         #bottom-spectra {
             height: 180px; 
-            border-top: 2px solid var(--hud-cyan); 
-            background: #070b14; 
-            padding: 25px; 
+            border-top: 1px solid var(--pearl-border);
+            background: rgba(5, 22, 34, 0.9);
+            padding: 30px;
             flex-shrink: 0;
         }
 
@@ -173,37 +332,65 @@
         ::-webkit-scrollbar-thumb { background: var(--hud-cyan); border-radius: 3px; }
 
         .hud-card {
-            background: rgba(0, 0, 0, 0.6);
-            border: 1px solid rgba(0, 242, 255, 0.3);
-            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--pearl-border);
+            padding: 22px;
+            border-radius: 24px;
             position: relative;
             flex-shrink: 0;
         }
 
         .card-label {
-            font-size: 1.1rem;
-            color: var(--hud-cyan);
+            font-family: 'Noto Serif TC', serif;
+            font-size: 1rem;
+            color: var(--pearl-gold);
             font-weight: 700;
-            margin-bottom: 15px;
-            border-left: 4px solid var(--hud-cyan);
+            margin-bottom: 18px;
+            border-left: 3px solid var(--pearl-gold);
+            letter-spacing: 1px;
             padding-left: 10px;
         }
 
         .ion-matrix { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
         .s33-btn {
-            background: linear-gradient(145deg, #2d3748, #1a202c);
-            border: 1px solid rgba(255,255,255,0.2);
-            padding: 18px 10px;
-            border-radius: 8px;
-            color: #fff;
-            font-size: 1.2rem;
-            font-weight: 700;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--pearl-border);
+            padding: 16px 20px;
+            border-radius: 20px;
+            color: var(--pearl-text);
+            font-size: 1rem;
+            font-family: 'Noto Serif TC', serif;
+            font-weight: 500;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.4s var(--apple-ease);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
         }
+        .s33-btn small {
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+            font-size: 0.7rem; /* 關鍵：縮小字體 */
+            opacity: 0.5;      /* 降低透明度讓層次更分明 */
+            letter-spacing: 0.8px; /* 稍微拉開字距增加高級感 */
+            margin-left: 10px;
+        }
+        .s33-btn:hover {
+            border-color: var(--pearl-gold);
+            box-shadow: 0 0 15px rgba(222, 184, 135, 0.4);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+        .s33-btn.active {
+            background: linear-gradient(135deg, var(--pearl-gold), var(--pearl-gold-dark));
+            color: #051622 !important;
+            box-shadow: 0 0 25px rgba(222, 184, 135, 0.6);
+            border-color: #fff;
+        }
+        .s33-btn.active small { color: #051622; opacity: 0.8; }
         .s33-btn:hover, .s33-btn.active {
-            background: var(--hud-cyan); color: #000;
-            box-shadow: var(--glow); border-color: #fff;
+            transform: translateY(-2px);
         }
 
         .bunsen-burner { position: relative; width: 160px; height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; margin-top: 80px; }
@@ -212,7 +399,7 @@
         .air-hole { width: 8px; height: 18px; background: #000; border-radius: 4px; }
         .burner-stem { width: 18px; height: 30px; background: #1e293b; margin-top: -2px; z-index: 4; }
         .base { width: 150px; height: 18px; background: #0f172a; border-radius: 75px 75px 4px 4px; z-index: 3; border-bottom: 4px solid #000; }
-        .gas-inlet-tube { position: absolute; bottom: 15px; right: -50px; width: 60px; height: 10px; background: #334155; border-radius: 5px; z-index: 2; }
+        .gas-inlet-tube { display: none; } /* 移除紅框橫條 */
 
         .flame-vfx {
             position: absolute; bottom: 220px; left: 50%; transform: translateX(-50%);
@@ -255,29 +442,53 @@
         @media (max-width: 1024px) {
             body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
             
-            /* 1. 上層標題：固定像素高度，不隨比例變動 */
-            .header { height: 50px; padding: 0 15px; flex-shrink: 0; border-bottom-width: 1px; }
-            .header .system-title { font-size: 1.1rem; letter-spacing: 1px; }
-            .header div:last-child { display: none; }
-
-            /* 2. 中間區域：改用 flex: 1 填滿剩餘空間，Grid 使用 fr 比例分配 */
+            /* 1. 調整側邊欄寬度，給按鈕更多空間 */
             .main-layout { 
                 flex: 1; 
                 display: grid !important; 
-                grid-template-columns: 135px 1fr; 
-                grid-template-rows: 2fr 1fr; /* 2份給畫面，1份給數據分析 */
+                grid-template-columns: 160px 1fr; /* 從 135px 增加到 160px */
+                grid-template-rows: 1.8fr 1.2fr;
                 overflow: hidden;
+            }
+
+            /* 2. 讓右上角離子名稱自動縮放，不超出螢幕 */
+            #target-name {
+                font-size: 1.4rem !important; /* 原 1.8rem 太大，縮小至 1.4rem */
+                white-space: nowrap;
+                position: absolute;
+                top: 25px; /* 增加頂部間距 */
+                right: 25px; /* 增加右側間距 */
+                font-style: italic;
+                font-family: 'Noto Serif TC', serif;
+                letter-spacing: 0.5px;
             }
 
             /* 左側按鈕區域：填滿 grid row */
             .side-panel { 
                 grid-row: 1; grid-column: 1;
                 width: 100% !important; height: 100%;
-                padding: 10px 5px !important; gap: 10px !important;
-                border-right: 1px solid rgba(0,242,255,0.2);
+                padding: 15px 10px !important; /* 減少內距 */
+                gap: 12px !important;
+                background: rgba(5, 22, 34, 0.8);
             }
-            .side-panel .hud-card { padding: 10px 5px; }
+
+            /* 縮小控制項卡片 */
+            .side-panel .hud-card {
+                padding: 12px 8px !important;
+                border-radius: 16px !important;
+            }
             .side-panel .ion-matrix { grid-template-columns: 1fr; gap: 8px; }
+            /* 縮小按鈕內距與文字，確保不換行 */
+            .s33-btn {
+                padding: 10px 12px !important;
+                border-radius: 12px !important;
+                font-size: 0.85rem !important;
+            }
+            .s33-btn small {
+                font-size: 0.6rem !important;
+                margin-left: 4px !important;
+                display: block; /* 在極小螢幕下英文換到下一行 */
+            }
 
             /* 中央畫面區域：填滿 grid row */
             .viewport { 
@@ -290,45 +501,68 @@
             /* 調整本生燈縮放 */
             .bunsen-burner { transform: scale(0.75); transform-origin: center bottom; margin: 0 auto; }
             
-            /* 離子名稱顯示位置微調 */
-            #target-name { 
-                font-size: 1.5rem !important; 
-                position: relative; 
-                text-align: right;
-                writing-mode: horizontal-tb !important; 
-                white-space: nowrap; 
-            }
+            /* 修正：將外框定位，內文字體設定樣式即可，避免雙重絕對定位衝突 */
             #target-container {
-                top: 15px !important; 
-                right: 15px !important; 
+                display: none !important;
+            }
+            .data-panel .analysis-card {
+                height: 90% !important;
+                width: 280px !important;
             }
 
-            /* 3. 下方數據分析卡片：填滿 grid row */
+            #target-name { 
+                font-family: 'Noto Serif TC', serif;
+                font-size: 1.2rem !important; /* 精品級小字號，防止溢出 */
+                font-weight: 500;
+                font-style: italic;
+                color: var(--pearl-text);
+                text-shadow: 0 4px 15px rgba(0,0,0,0.4);
+                white-space: nowrap; 
+                display: block;
+            }
+
+            /* 3. 下方數據分析卡片：確保橫向滑動且垂直居中 */
             .data-panel { 
                 grid-row: 2; grid-column: 1 / span 2;
                 height: 100% !important; width: 100% !important; 
-                border-left: none; border-top: 1px solid rgba(0,242,255,0.2);
-                padding: 8px !important; 
-                display: flex !important; flex-direction: row !important; 
-                overflow-x: auto !important; overflow-y: hidden !important; 
-                gap: 10px !important; background: #030712;
+                border-left: none;
+                border-top: 1px solid var(--pearl-border);
+                padding: 10px 15px !important;
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                overflow-x: auto !important;
+                overflow-y: hidden !important;
+                gap: 15px !important;
+                background: #030712;
+            }
+
+            .data-panel .analysis-card {
+                height: 90% !important; /* 在手機版容器內佔比一致 */
+                width: 280px !important; /* 手機版略窄一點點更美觀 */
             }
             .data-panel .hud-card { 
-                flex: 0 0 240px !important; 
+                flex: 0 0 350px !important; /* 原 240px * 1.3 = 312px */
                 height: 100% !important; 
-                padding: 12px !important; 
-                display: flex !important; 
-                flex-direction: column !important; /* 強制上下排列 */
-                border: 1px solid rgba(0, 242, 255, 0.3) !important;
-                background: rgba(0, 0, 0, 0.4);
-                overflow: hidden; 
+                padding: 18px !important;
+                border-radius: 20px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                overflow: hidden !important; /* 讓內部控制滾動 */
+            }
+
+            /* 強化內部文字滾動 */
+            .data-details, .card-content {
+                overflow-y: auto !important;
+                flex: 1;
+                padding-right: 5px;
             }
 
             /* 規格化標題：大小與目前的"顯色原理"一致 */
             .data-panel .card-label {
-                font-size: 1.1rem !important; 
-                margin-bottom: 10px !important;
-                border-left: 4px solid var(--hud-cyan);
+                font-size: 1rem !important;
+                margin-bottom: 12px !important;
+                border-left: 3px solid var(--pearl-gold);
                 padding-left: 10px !important;
                 flex-shrink: 0; /* 標題不縮放 */
             }
@@ -384,11 +618,16 @@
             .wavelength-label { font-size: 0.75rem !important; }
         }
     </style>
+<link rel="stylesheet" href="lab_studio.css">
+<script defer src="pulso_icons.js?v=20261212-b"></script>
+<script defer src="lab_studio.js"></script>
 </head>
-<body>
+<body data-lab="flame">
 <div class="header">
-    <div class="system-title">QUANTUM FLAME CORE</div>
-    <div style="font-size: 0.85rem; color: #888; letter-spacing: 2px; font-weight: 600; text-transform: uppercase;">Spectroscopic Analysis System</div>
+    <div class="system-title">
+        <div style="width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(to right, var(--pearl-gold), var(--pearl-gold-dark));"></div>
+        <span>QUANTUM FLAME</span>
+    </div>
 </div>
 <div class="main-layout">
     <div class="side-panel" id="controls"></div>
@@ -430,18 +669,18 @@
         <div class="hud-card">
             <div class="card-label">離子試劑選取 (Ion Matrix)</div>
             <div class="ion-matrix">
-                <button class="s33-btn" onclick="selectIon('Li')">Li⁺ 鋰</button>
-                <button class="s33-btn" onclick="selectIon('Na')">Na⁺ 鈉</button>
-                <button class="s33-btn" onclick="selectIon('K')">K⁺ 鉀</button>
-                <button class="s33-btn" onclick="selectIon('Ca')">Ca²⁺ 鈣</button>
-                <button class="s33-btn" onclick="selectIon('Sr')">Sr²⁺ 鍶</button>
-                <button class="s33-btn" onclick="selectIon('Ba')">Ba²⁺ 鋇</button>
-                <button class="s33-btn" onclick="selectIon('Cu')">Cu²⁺ 銅</button>
-                <button class="s33-btn" onclick="selectIon('Mg')">Mg²⁺ 鎂</button>
-                <button class="s33-btn" onclick="selectIon('Rb')">Rb⁺ 銣</button>
-                <button class="s33-btn" onclick="selectIon('Cs')">Cs⁺ 銫</button>
-                <button class="s33-btn" onclick="selectIon('In')">In³⁺ 銦</button>
-                <button class="s33-btn" onclick="selectIon('B')">B³⁺ 硼</button>
+                <button class="s33-btn" onclick="selectIon('Li')">鋰 <small>Lithium</small></button>
+                <button class="s33-btn" onclick="selectIon('Na')">鈉 <small>Sodium</small></button>
+                <button class="s33-btn" onclick="selectIon('K')">鉀 <small>Potassium</small></button>
+                <button class="s33-btn" onclick="selectIon('Ca')">鈣 <small>Calcium</small></button>
+                <button class="s33-btn" onclick="selectIon('Sr')">鍶 <small>Strontium</small></button>
+                <button class="s33-btn" onclick="selectIon('Ba')">鋇 <small>Barium</small></button>
+                <button class="s33-btn" onclick="selectIon('Cu')">銅 <small>Copper</small></button>
+                <button class="s33-btn" onclick="selectIon('Mg')">鎂 <small>Magnesium</small></button>
+                <button class="s33-btn" onclick="selectIon('Rb')">銣 <small>Rubidium</small></button>
+                <button class="s33-btn" onclick="selectIon('Cs')">銫 <small>Cesium</small></button>
+                <button class="s33-btn" onclick="selectIon('In')">銦 <small>Indium</small></button>
+                <button class="s33-btn" onclick="selectIon('B')">硼 <small>Boron</small></button>
             </div>
         </div>
     `;
@@ -468,18 +707,18 @@
     `;
 
     const ION_DB = {
-        'Li': { name: '鋰離子', sym: 'Li⁺', color: '#ff0055', lines: [670.8], app: '常見於紅色特效煙火、求救信號彈，是提供純淨紅色的主要來源。', theory: '電子從能階 2p 回歸 2s 基態時，釋放特定能量的紅光輻射。', synthesis: '譜線單一且集中在紅光區段，因此不論光強弱，呈現出的顏色都非常穩定且鮮紅樣式。' },
-        'Na': { name: '鈉離子', sym: 'Na⁺', color: '#ffcc00', lines: [589.0, 589.6], app: '金黃色特效煙火，以及穿透霧氣能力強的高壓鈉燈發光源。', theory: '著名的 D 譜線輻射，電子於能階 3p 與 3s 軌域間躍遷釋放強烈光能。', synthesis: '譜線強度極高且人眼對此黃光極為敏感，故其顯色具有極強的主導性。' },
-        'K': { name: '鉀離子', sym: 'K⁺', color: '#d8b2ff', lines: [404.4, 766.5], app: '紫色特效煙火、化學實驗室中鑑定鉀鹽化合物的重要特徵依據。', theory: '電子受激後同時在短波紫光與長波紅光能階釋放混合輻射。', synthesis: '由紫與紅光混合而成，因黃光雜質干擾大，需透過藍色鈷玻璃濾光觀察其淺紫色。' },
-        'Ca': { name: '鈣離子', sym: 'Ca²⁺', color: '#ff8844', lines: [422.7, 616.2, 622.0], app: '橙紅色煙火發色藥劑、特殊救難用橙色信號照明。', theory: '激發態電子回歸基態時，釋放出涵蓋紫、橙、紅等多個波段的光子。', synthesis: '雖然光譜中包含 422.7nm 的紫光線，但因其強度遠低於 610nm 以上的強烈橙紅輻射，紫光被淹沒在背景中，人眼最終判定為磚紅色。' },
-        'Sr': { name: '鍶離子', sym: 'Sr²⁺', color: '#ff3300', lines: [407.7, 460.7, 606.3, 662.8], app: '高品質深紅色煙火、鐵路安全標示紅燈與航海求救信號。', theory: '電子躍遷產生多條譜線，其中位於深紅光區的輻射具有極高強度。', synthesis: '光譜包含藍與紫色譜線，但鍶在深紅區（600nm以上）發射密度極高，視覺合成後呈現比鋰更飽滿、明亮的深紅色。' },
-        'Rb': { name: '銣離子', sym: 'Rb⁺', color: '#e600ff', lines: [420.2, 780.0, 794.8], app: '特殊紫色火焰特效、科學研究中的光譜頻率標準。', theory: '能階躍遷包含紅光與多條高能藍紫光譜線樣式。', synthesis: '光譜中包含豐富的短波紫光成分，使最終合成的焰色比鉀離子更具飽滿感與層次。' },
-        'Cs': { name: '銫離子', sym: 'Cs⁺', color: '#2e9aff', lines: [455.5, 459.3, 852.1, 894.3], app: '特殊藍色火焰特效、高階物理實驗室的光譜分析樣品。', theory: '特徵譜線精準分布於藍光區以及不可見的近紅外光區。', synthesis: '特徵輻射強烈落在 450nm 附近的藍光頻段，呈現冷艷的藍色焰色。' },
-        'Ba': { name: '鋇離子', sym: 'Ba²⁺', color: '#ccff33', lines: [455.4, 493.4, 553.5], app: '綠色煙火的核心發色劑、軍用綠色信號照明彈。', theory: '電子回歸基態時發射波長約 553nm 的光，位於黃綠色交界。', synthesis: '光譜能量集中在視覺敏感的黃綠光波段，呈現如青蘋果般的嫩綠色。' },
-        'Cu': { name: '銅離子', sym: 'Cu²⁺', color: '#00ffcc', lines: [510.5, 521.8, 578.2], app: '藍綠色煙火特效，以及化學鑑定分析中判斷銅鹽的特徵依據。', theory: '能階跳遷所產生的多條譜線落於藍光與綠光的過渡波段。', synthesis: '由於同時發射藍與綠兩個波段的能量，人眼混合信號後呈現明顯的青綠色視覺。' },
-        'Mg': { name: '鎂離子', sym: 'Mg²⁺', color: 'rgba(255,255,255,0.1)', lines: [285.2], app: '化學系統性分析鑑定，利用其無焰色特性排除其他鹼土金屬干擾。', theory: '鎂離子的主要輻射光譜波長在紫外區，肉眼無法感知。', synthesis: '特徵輻射完全落在 380nm 以下的紫外光區，因此實驗中呈現無色。' },
-        'In': { name: '銦離子', sym: 'In³⁺', color: '#4b0082', lines: [410.2, 451.1], app: '特殊靛藍色煙火特效、半導體光學特徵分析鑑定。', theory: '電子受激釋放出兩條極強的 410nm 與 451nm 短波能量。', synthesis: '能量高度集中在深藍色與紫色譜線，形成極具科技感的靛藍色焰色。' },
-        'B': { name: '硼離子', sym: 'B³⁺', color: '#00ff00', lines: [518.0, 521.0, 546.0], app: '高品質綠色火焰特效、特種防護標示與科研發色燃料。', theory: '硼化合物在高溫下釋放出多條密集的特徵綠光輻射帶。', synthesis: '光譜能量精準落在綠光的核心頻率，呈現比鋇離子更具飽和度的純綠色。' }
+        'Li': { name: 'Lithium', sym: 'Li⁺', color: '#ff0055', lines: [670.8], trans: ['2p→2s'], app: '常見於紅色特效煙火、求救信號彈，是提供純淨紅色的主要來源。', synthesis: '譜線單一且集中在紅光區段，呈現穩定的鮮紅。其物理機制源於受激電子從能階 2p 回歸 2s 基態時，釋放特定能量。' },
+        'Na': { name: 'Sodium', sym: 'Na⁺', color: '#ffcc00', lines: [589.0, 589.6], trans: ['3p→3s', '3p→3s'], app: '金黃色特效煙火，以及穿透霧氣能力強的高壓鈉燈發光源。', synthesis: '譜線強度極高且人眼對此黃光極為敏感。其物理機制源於著名的 D 譜線輻射，電子於能階 3p 與 3s 軌域間躍遷。' },
+        'K': { name: 'Potassium', sym: 'K⁺', color: '#d8b2ff', lines: [404.4, 766.5], trans: ['5p→4s', '4p→4s'], app: '紫色特效煙火、化學實驗室中鑑定鉀鹽化合物的重要特徵依據。', synthesis: '由紫與紅光混合而成，干擾大，需透過鈷玻璃濾光。其物理機制源於電子受激後同時在多個能階釋放混合輻射。' },
+        'Ca': { name: 'Calcium', sym: 'Ca²⁺', color: '#ff8844', lines: [422.7, 616.2, 622.0], trans: ['4p→4s', '5s→4p', '4d→4p'], app: '橙紅色煙火藥劑、特殊救難用橙色信號。', synthesis: '雖包含紫光線，但強度遠低於橙紅輻射，判定為磚紅色。其物理機制源於激發態電子從高能階回歸基態或中間層。' },
+        'Sr': { name: 'Strontium', sym: 'Sr²⁺', color: '#ff3300', lines: [407.7, 460.7, 606.3, 662.8], trans: ['5p→5s', '5p→5s', '5p→4d', '5p→4d'], app: '高品質深紅色煙火。', synthesis: '在深紅區發射密度極高，呈現飽滿深紅。其物理機制源於電子躍遷產生多條譜線，其中位於紅光區的輻射強度極高。' },
+        'Rb': { name: 'Rubidium', sym: 'Rb⁺', color: '#e600ff', lines: [420.2, 780.0, 794.8], trans: ['6p→5s', '5p→5s', '5p→5s'], app: '紫色火焰特效。', synthesis: '包含豐富短波紫光，合成焰色比鉀離子更具飽滿感。其物理機制源於能階躍遷包含了紅光與多條高能藍紫光譜線。' },
+        'Cs': { name: 'Cesium', sym: 'Cs⁺', color: '#2e9aff', lines: [455.5, 459.3, 852.1, 894.3], trans: ['7p→6s', '6p→6s', '6p→6s', '6p→6s'], app: '藍色火焰特效。', synthesis: '呈現冷艷的藍色。其物理機制源於特徵譜線精準分布於藍光區以及不可見的近紅外光區。' },
+        'Ba': { name: 'Barium', sym: 'Ba²⁺', color: '#ccff33', lines: [455.4, 493.4, 553.5], trans: ['6p→6s', '6p→5d', '6p→6s'], app: '綠色煙火核心發色劑。', synthesis: '能量集中在黃綠光波段，呈現嫩綠色。其物理機制源於電子回歸基態時發射波長約 553nm 的光，位於黃綠交界。' },
+        'Cu': { name: 'Copper', sym: 'Cu²⁺', color: '#00ffcc', lines: [510.5, 521.8, 578.2], trans: ['4p→4s', '4p→4s', '4p→4s'], app: '藍綠色煙火特效。', synthesis: '人眼混合信號後呈現青綠色。其物理機制源於能階跳遷所產生的多條譜線落於藍光與綠光的過渡波段。' },
+        'Mg': { name: 'Magnesium', sym: 'Mg²⁺', color: 'rgba(255,255,255,0.1)', lines: [285.2], trans: ['3p→3s'], app: '無焰色特性。', synthesis: '輻射完全落在 380nm 以下的紫外光區。其物理機制源於躍遷能量較大，釋放出的波長肉眼無法感知。' },
+        'In': { name: 'Indium', sym: 'In³⁺', color: '#4b0082', lines: [410.2, 451.1], trans: ['6p→6s', '5p→5s'], app: '靛藍色煙火特效。', synthesis: '能量高度集中在深藍與紫色譜線。其物理機制源於電子受激釋放出兩條極強的短波特徵能量。' },
+        'B': { name: 'Boron', sym: 'B³⁺', color: '#00ff00', lines: [518.0, 521.0, 546.0], trans: ['2p→2s', '2p→2s', '2p→2s'], app: '高品質綠色火焰。', synthesis: '呈現純綠色。其物理機制源於硼化合物在高溫下釋放出多條密集的特徵綠光輻射帶。' }
     };
 
     function nmToRGB(nm) {
@@ -499,50 +738,70 @@
         const ion = ION_DB[key];
         window.currentIon = ion;
         document.querySelectorAll('.s33-btn').forEach(b => b.classList.remove('active'));
-        if (event && event.target.classList.contains('s33-btn')) event.target.classList.add('active');
+        if (event && event.target.closest('.s33-btn')) event.target.closest('.s33-btn').classList.add('active');
 
-        document.getElementById('target-name').innerText = ion.name;
+        document.getElementById('target-name').innerText = ion.name + " ion";
         document.getElementById('target-symbol').innerText = ion.sym;
 
+        // 標題優化：置中且緊湊
         let html = `
-            <div class="hud-card" style="background: transparent; border:none; padding:0 5px; flex: 0 0 130px !important; display:flex; flex-direction:column; justify-content:center; align-items:center;">
-                <div class="card-label" style="margin:0; writing-mode: horizontal-tb; border-left:none; padding:0; font-size:1.05rem; line-height:1.3; letter-spacing:1px; text-align:center; white-space:nowrap;">
-                    光譜分析<br>數據 (Data)
-                </div>
+            <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; text-align:center; min-width:120px; padding: 0 10px; flex-shrink: 0;">
+                <div style="font-family:'Noto Serif TC',serif; font-size:1.1rem; color:var(--pearl-gold); font-weight:700; line-height:1.2;">光譜分析</div>
+                <div style="font-family:'Inter',sans-serif; font-size:0.7rem; color:var(--pearl-gold); opacity:0.6; letter-spacing:1px; margin-top:4px;">(DATA)</div>
             </div>`;
         
-        ion.lines.forEach(nm => {
+        // 生成譜線數據方框
+        ion.lines.forEach((nm, idx) => {
             const energy = (1240 / nm).toFixed(3);
-            // 頻率科學記號轉換邏輯
             const freqVal = 3e8 / (nm * 1e-9);
             const freqExp = Math.floor(Math.log10(freqVal));
-            const freqBase = (freqVal / Math.pow(10, freqExp)).toFixed(2);
+            const freqBase = (freqVal / Math.pow(10, freqExp)).toFixed(3);
             const freqStr = `${freqBase} × 10<sup>${freqExp}</sup> Hz`;
-
             const waveNum = Math.round(1/(nm*1e-7));
             const color = nmToRGB(nm);
             let region = nm < 380 ? "UV" : (nm > 780 ? "IR" : "VIS");
+            const transitionLabel = ion.trans && ion.trans[idx] ? ion.trans[idx] : '';
             
             html += `
-                <div class="hud-card">
-                    <div class="card-label" style="color:${color};">λ = ${nm} nm (${region})</div>
-                    <div class="card-content">
-                        能量: ${energy} eV<br>
-                        頻率: ${freqStr}<br>
-                        波數: ${waveNum} cm⁻¹
+                <div class="analysis-card">
+                    <div class="data-tag" style="font-size:0.75rem;">REGION: ${region}</div>
+                    <div class="data-value-wrapper">
+                        <div class="color-dot" style="background:${color}; color:${color};"></div>
+                        <div class="data-value">${nm.toFixed(1)}<span style="font-size:0.9rem; margin-left:2px; font-weight:400; opacity:0.6;">nm</span></div>
+                        <span class="orbital-transition" style="font-size:0.65rem;">${transitionLabel}</span>
+                    </div>
+                    <div class="data-scroll-area">
+                        <div class="data-details" style="border-top: 1px solid rgba(255,255,255,0.05); padding-top:8px; line-height:1.5;">
+                            能量: ${energy} eV<br>
+                            頻率: ${freqStr}<br>
+                            波數: ${waveNum} cm⁻¹
+                        </div>
                     </div>
                 </div>`;
         });
         
+        // 僅保留「原理分析」與「焰色應用」兩個方框
+        // 原理分析 (整合後的文字)
         html += `
-        <div class="hud-card">
-            <div class="card-label">顯色原理</div>
-            <div class="card-content">${ion.synthesis} ${ion.theory}</div>
-        </div>
-        <div class="hud-card">
-            <div class="card-label">焰色應用</div>
-            <div class="card-content">${ion.app}</div>
-        </div>`;
+            <div class="analysis-card">
+                <div class="data-tag">原理分析 (PRINCIPLE)</div>
+                <div class="data-scroll-area">
+                    <div style="font-size:0.95rem; line-height:1.8; color:var(--pearl-text-dim); text-align:justify;">
+                        ${ion.synthesis}
+                    </div>
+                </div>
+            </div>`;
+
+        // 焰色應用
+        html += `
+            <div class="analysis-card">
+                <div class="data-tag">焰色應用 (APPLICATION)</div>
+                <div class="data-scroll-area">
+                    <div style="font-size:0.95rem; line-height:1.8; color:var(--pearl-text-dim); text-align:justify;">
+                        ${ion.app}
+                    </div>
+                </div>
+            </div>`;
         
         document.getElementById('analytics').innerHTML = html;
 
@@ -572,7 +831,8 @@
             line.style.left = `${((nm-200)/800)*100}%`;
             line.style.color = nmToRGB(nm);
             line.style.backgroundColor = "currentColor";
-            line.style.boxShadow = `0 0 8px #fff, 0 0 15px currentColor`;
+            line.style.boxShadow = `0 0 4px currentColor`;
+            line.style.width = "1.5px";
             // 手機版微調譜線寬度，確保在高解析度螢幕清晰可見
             if(window.innerWidth <= 1024) line.style.width = "3px";
             layer.appendChild(line);
@@ -658,7 +918,7 @@
     popupDiv.innerHTML = `
         <div id="popup-overlay" onclick="closePopup()" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; z-index:1999; background:transparent;"></div>
         <div id="cobalt-popup" style="display:none; position:absolute; left:390px; top:150px; width:320px; background:#0f172a; border:2px solid var(--hud-cyan); border-radius:12px; padding:20px; box-shadow: 0 0 30px rgba(0,0,0,0.5); z-index:2000;">
-            <div style="color:var(--hud-cyan); font-size:1.2rem; margin-bottom:15px; display:flex; align-items:center; gap:10px;"><span style="font-size:1.5rem;">💡</span> 鈷玻璃作用</div>
+            <div style="color:var(--hud-cyan); font-size:1.2rem; margin-bottom:15px; display:flex; align-items:center; gap:10px;"><span style="font-size:1.5rem;"><span data-pulso-slot="lightbulb"></span></span> 鈷玻璃作用</div>
             <div style="color:#f1f5f9; font-size:1rem; line-height:1.6; margin-bottom:15px;">1. 濾除黃光干擾：鈉離子 (Na⁺) 的黃光能量極強，即便只有微量雜質也會遮蓋其他焰色。<br><br>2. 觀測特定離子：藍色玻璃能吸收 589nm 的黃光，讓您能清晰觀察到如鉀離子 (K⁺) 的淺紫色。</div>
             <button style="width:100%; padding:8px; background:rgba(0,242,255,0.1); border:1px solid var(--hud-cyan); color:var(--hud-cyan); border-radius:6px; cursor:pointer; font-weight:bold;" onclick="closePopup()">關閉說明</button>
         </div>

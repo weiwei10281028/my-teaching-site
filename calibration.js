@@ -1325,7 +1325,7 @@ window.selectCalCategory = function(cat) {
         window.quizState = { rank: null, difficulty: cfg.difficulty, totalQ: prevTotal, currentQ: 0, correctCount: 0, pool: [], askedZ: [], typeDeck: [], askedQuestions: [] };
         window.quizState.generateTypeDeck = window._generateTypeDeck;
         const area = document.getElementById('extension-subtype-select-area');
-        area.innerHTML = `<span class="setup-label">${cfg.label}子題型（可複選，至少一種）</span><div id="extension-subtype-cards" style="display:flex;flex-direction:column;gap:10px;">${cfg.subtypes.map(item => `<button type="button" class="hybrid-type-card ${window.extensionSelectedSubtypes[item.id] ? 'selected' : ''}" style="font:inherit;text-align:left;width:100%;" data-type="${item.id}" aria-pressed="${!!window.extensionSelectedSubtypes[item.id]}" onclick="toggleCalibrationExtensionSubtype(this)"><span class="hybrid-type-check"><span class="hybrid-type-check-mark">✓</span></span><span><span class="hybrid-type-name">${item.label}${item.required ? ' <small style="color:#94a3b8">必修</small>' : ' <small style="color:#fbbf24">選修</small>'}</span><span class="hybrid-type-desc">${item.description}</span></span></button>`).join('')}</div><small style="color:#64756f;line-height:1.6">每個子題型都由多種題幹與詳解模板搭配資料生成；可選題數依有效且不重複的組合數開放。</small><button type="button" class="start-cal-btn" id="extension-subtype-confirm-btn" onclick="confirmCalibrationExtensionSubtypes()">確認子題型，繼續 ▸</button>`;
+        area.innerHTML = `<span class="setup-label">${cfg.label}子題型（可複選，至少一種）</span><div id="extension-subtype-cards" style="display:flex;flex-direction:column;gap:10px;">${cfg.subtypes.map(item => `<button type="button" class="hybrid-type-card ${window.extensionSelectedSubtypes[item.id] ? 'selected' : ''}" style="font:inherit;text-align:left;width:100%;" data-type="${item.id}" aria-pressed="${!!window.extensionSelectedSubtypes[item.id]}" onclick="toggleCalibrationExtensionSubtype(this)"><span class="hybrid-type-check"><span class="hybrid-type-check-mark"><span data-pulso-slot="check"></span></span></span><span><span class="hybrid-type-name">${item.label}${item.required ? ' <small style="color:#94a3b8">必修</small>' : ' <small style="color:#fbbf24">選修</small>'}</span><span class="hybrid-type-desc">${item.description}</span></span></button>`).join('')}</div><small style="color:#64756f;line-height:1.6">每個子題型都由多種題幹與詳解模板搭配資料生成；可選題數依有效且不重複的組合數開放。</small><button type="button" class="start-cal-btn" id="extension-subtype-confirm-btn" onclick="confirmCalibrationExtensionSubtypes()">確認子題型，繼續 ▸</button>`;
         window.CalibrationPractice.mount(cat,document.getElementById('extension-subtype-cards'),sameExtension ? window.extensionSelectedSubtypes : null);
         area.style.display = 'flex';
         document.getElementById('quiz-status-text').textContent = `${cfg.label} > 選擇子題型`;
@@ -5359,7 +5359,7 @@ if (type === 58) {
             displayText = formatCalibrationChemistryHtml(displayText);
         }
         displayText = formatCalibrationChemistryHtml(displayText);
-        b.innerHTML = `<span class="option-letter">${String.fromCharCode(65 + optionIndex)}</span><span class="option-value">${displayText}</span><span class="option-state-mark" aria-hidden="true"></span>`;
+        b.innerHTML = `<span class="option-letter">${String.fromCharCode(65 + optionIndex)}</span><span class="option-value">${displayText}</span><span class="option-state-mark" aria-hidden="true"><span data-pulso-slot="check"></span><span data-pulso-slot="circle-x"></span></span>`;
         b.dataset.value = o; // 儲存選項值（原始值，用於比較答案）
         b.title = String(o).replace(/<[^>]*>/g, '');
         b.setAttribute('aria-label', `選項 ${String.fromCharCode(65 + optionIndex)}：${b.title}`);
@@ -5435,7 +5435,7 @@ if (type === 58) {
                         confirmBtn.disabled = false;
                         confirmBtn.classList.add('confirmed');
                         confirmBtn.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
-                        confirmBtn.textContent = isCorrect ? "✓ 數據正確  NEXT >" : "✕ 校準失敗  NEXT >";
+                        confirmBtn.textContent = isCorrect ? "數據正確　下一題" : "校準失敗　下一題";
                     }, 180);
                 };
                 confirmWrap.appendChild(confirmBtn);
