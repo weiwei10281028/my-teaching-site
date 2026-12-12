@@ -14,31 +14,20 @@
     b.onclick = action;
     return b;
   };
-  const body = document.body, panel = $('#controls-panel'), content = $('.controls-content');
+  const body = document.body, content = $('.controls-content');
   const [display, advanced, labs] = content.querySelectorAll(':scope > details');
-  advanced.append($('.fortune-entry-btn'));
   const [point, face] = advanced.querySelectorAll('.panel-wrapper');
   const labGrid = labs.querySelector('.panel-wrapper');
-  const bar = make('nav','studio-bar'), sheet = make('section','studio-sheet');
-  const head = make('header','studio-head'), title = make('h2','studio-title');
-  const tools = make('div','studio-tools'), page = make('div','studio-page');
+  const bar = $('.studio-bar'), sheet = $('.studio-sheet');
+  const head = $('.studio-head'), title = $('#studio-title');
+  const tools = $('.studio-tools'), page = $('.studio-page');
+  const indicator = $('.studio-scroll-indicator');
   const exit = button('返回分子', () => loadMolecule(currentKey,currentVariantKey),'arrow-left','studio-exit');
   const restore = button('恢復介面', close, 'minimize','studio-restore');
-  bar.setAttribute('aria-label','主功能');
-  sheet.setAttribute('aria-labelledby',title.id='studio-title');
-  head.append(title,tools);
-  const indicator=make('span','studio-scroll-indicator');
-  indicator.setAttribute('aria-hidden','true');
-  sheet.append(head,page,indicator);
-  body.append(bar,restore,exit);
-  const entries = [
-    ['data','資料','chart-column'], ['model','結構','tools'], ['rx','反應','shuffle'],
-    ['lab','實驗室','beaker'], ['more','更多','grid-3x3']
-  ];
+  body.append(restore,exit);
   const labels = {data:'物質資料', model:'結構工具',geo:'結構工具', rx:'化學反應',
     balance:'平衡反應式',lab:'化學實驗室',more:'更多功能',orbit:'原子軌域',settings:'介面設定',about:'關於本站'};
   const parent = {geo:'model',balance:'rx',orbit:'more',settings:'more',about:'more',focus:'more'};
-  const media = matchMedia('(max-width:768px), (max-height:500px)');
   const side = matchMedia('(orientation:landscape) and (max-height:500px)');
   for(const el of document.querySelectorAll('details.control-group > summary,.expandable-toggle,.orbital-summary')) {
     const arrow=studioIcon('chevron-down');
@@ -82,7 +71,6 @@
     slots.clear();
     page.replaceChildren();
     tools.replaceChildren();
-    sheet.remove();
     body.classList.remove('studio-focus');
     if (isFaceBuildMode && active==='geo') toggleFaceBuildMode();
     if(active==='balance') {
@@ -215,9 +203,7 @@
       license.target='_blank';
       page.append(license);
     }
-    content.prepend(sheet);
     updateRx();
-    content.scrollTop=0;
     page.scrollTop=id==='data' ? dataOffset : 0;
     updateScrollHint();
     layout();
@@ -228,14 +214,12 @@
     page.querySelector('.studio-hint').hidden=available;
   }
   new MutationObserver(updateRx).observe($('#reaction-container'),{attributes:true,subtree:true,attributeFilter:['style','class']});
-  for(const [id,name,icon] of entries) {
-    const b=button(name,()=> (parent[active]||active)===id ? close() : show(id),icon);
-    b.dataset.id=id;
-    b.setAttribute('aria-expanded','false');
-    bar.append(b);
+  for(const b of bar.children) {
+    const id=b.dataset.id;
+    b.addEventListener('click',()=> (parent[active]||active)===id ? close() : show(id));
   }
   function sync() {
-    const next=media.matches || body.classList.contains('simulate-mobile');
+    const next=studioViewport.matches || body.classList.contains('simulate-mobile');
     if (mobile && !next) {
       close();
       $('#molecule-svg').setAttribute('viewBox','-400 -300 800 600');
@@ -245,7 +229,7 @@
     body.classList.toggle('studio-mobile',mobile);
     layout();
   }
-  media.addEventListener('change',sync);
+  studioViewport.addEventListener('change',sync);
   new MutationObserver(()=>{
     if(last!==body.className){last=body.className;sync()}
   }).observe(body,{attributes:true,attributeFilter:['class']});

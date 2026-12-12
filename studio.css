@@ -18,12 +18,23 @@ body {font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;accent
 .studio-recent{display:flex;align-items:center;gap:8px;overflow:auto;flex-shrink:0;padding:4px 12px;color:var(--muted);white-space:nowrap;font-size:13px}
 .studio-recent button{font-size:14px;flex:none}
 #substance-modal:has(input:not(:placeholder-shown)) .studio-recent{display:none}
-.studio-mobile .fortune-entry-btn,.studio-mobile .controls-container,.studio-quiet .suggestions-container,
+/* Desktop sidebar and mobile sheet share the live chemistry controls. */
+body:not(.studio-mobile) #controls-panel{
+  width:400px;min-width:320px;flex:none;padding:25px;overflow-y:auto;z-index:20;
+  background:var(--panel-glass);border-left:1px solid var(--line);box-shadow:-5px 0 30px #000;
+}
+body:not(.studio-mobile) .studio-sheet{display:none}
+.studio-search-row{display:flex;pointer-events:auto}
+body:not(.studio-mobile) .studio-search-row{margin-top:10px}
+body:not(.studio-mobile) #studio-search{width:auto;padding:6px 15px;border-radius:10px}
+.studio-mobile{--stage-top:155px;--stage-bottom:var(--bar);--stage-right:0px}
+.studio-mobile .app-container{flex-direction:column;height:100dvh;width:100%;overflow:hidden;position:relative}
+.studio-mobile .controls-container,.studio-quiet .suggestions-container,
 .studio-focus .viewport-header,.studio-focus .studio-bar,.studio-mobile[data-sheet=""] #controls-panel,
-.studio-focus #controls-panel,.studio-mobile .controls-content>:not(.studio-sheet),
+.studio-focus #controls-panel,.studio-mobile .controls-content,
 .studio-mobile[data-sheet=balance] .studio-bar{display:none!important}
 .studio-mobile #viewport{
-  position:fixed;inset:0 var(--stage-right) 0 0;width:auto;height:100dvh;background:#000;
+  position:fixed;z-index:0;inset:0 var(--stage-right) 0 0;width:auto;height:100dvh;background:#000;
 }
 .studio-mobile #molecule-svg {
   top:var(--stage-top);height:calc(100% - var(--stage-top) - var(--stage-bottom));
@@ -37,14 +48,14 @@ body {font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;accent
 .studio-mobile #molecule-display-info{grid-area:2/1;margin:0;max-width:100%;padding:4px 10px;min-width:0;width:fit-content;overflow:auto;border:0;border-left:3px solid var(--amber);border-radius:2px;background:transparent}
 .studio-mobile #info-formula{font-size:clamp(24px,7vw,32px);line-height:1.18;white-space:nowrap}
 .studio-mobile #info-name{font-size:15px;color:var(--amber);line-height:1.35;white-space:nowrap;margin:2px 0 0}
-.studio-mobile .viewport-header>div:has(#studio-search){grid-area:3/1;margin:0!important}
+.studio-mobile .studio-search-row{grid-area:3/1}
 .studio-mobile #suggestions-container{grid-area:1/2/3/3;align-self:start;position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin:0;max-width:none;transform:none}
 .studio-mobile #suggestions-container .suggestion-label{grid-column:span 2;color:var(--amber);text-shadow:none;font-size:13px;margin:0;text-align:right;line-height:18px}
 .studio-mobile #suggestions-container .suggestion-tag{padding:0 4px;min-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;text-align:center;line-height:42px;white-space:nowrap;height:44px;display:block;font-size:13px}
 .studio-mobile .calibration-entry-btn{grid-area:3/2}
 .studio-mobile :is(#studio-search,.calibration-entry-btn){
-  display:flex!important;align-items:center;justify-content:center;gap:6px;position:static!important;
-  width:100%!important;max-width:none!important;height:44px;margin:0!important;transform:none!important;
+  gap:6px;
+  width:100%;height:44px;margin:0;
   background:#14120f!important;border:1px solid #604b31!important;border-radius:10px!important;
   font-size:15px!important;font-weight:550!important;box-shadow:none!important;padding:0!important;
 }
@@ -62,11 +73,11 @@ body {font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;accent
 .studio-bar .studio-btn[aria-expanded=true]::before{content:"";position:absolute;top:0;background:var(--amber);width:26px;height:2px}
 .studio-bar .pulso-icon-wrap,.studio-grid .pulso-icon-wrap,.studio-page .panel-wrapper>.glass-toggle-btn .pulso-icon-wrap{font-size:24px;width:24px;height:24px}
 .studio-mobile #controls-panel{
-  display:block;position:fixed;inset:auto 0 var(--bar);height:auto;width:100%;min-width:0;
-  padding:0;transform:none;transition:none;will-change:auto;overflow:hidden;border:0;
-  background:var(--surface);border-radius:18px 18px 0 0;z-index:101;backdrop-filter:none;box-shadow:none;
+  position:fixed;inset:auto 0 var(--bar);
+  overflow:hidden;
+  background:var(--surface);border-radius:18px 18px 0 0;z-index:101;
 }
-.studio-mobile #controls-panel .controls-content{display:block;width:100%;height:auto;padding:0;margin:0;overflow:visible;touch-action:auto}
+
 [data-sheet=data]{--sheet-height:33dvh}
 :is([data-sheet=model],[data-sheet=geo]){--sheet-height:32dvh}
 [data-sheet=rx]{--sheet-height:33dvh}
@@ -132,7 +143,6 @@ body {font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;accent
 [data-sheet=balance] .studio-sheet{height:100%;max-height:100%}
 [data-sheet=balance] .balance-card-heading,[data-sheet=balance] #balance-card .card-title{display:none}
 [data-sheet=balance] .balance-card-heading:has(.balance-card-info){display:flex}
-[data-sheet=balance] .equation-soft-keyboard{position:sticky;bottom:0;z-index:2}
 [data-sheet=settings] .studio-page{display:flex;gap:8px}
 .studio-license{display:block;color:var(--amber);padding:12px 0}
 .studio-mobile.studio-focus .studio-restore,.studio-mobile.studio-orbital:not(.studio-focus) .studio-exit{position:fixed;display:flex;right:14px;bottom:calc(var(--stage-bottom) + 8px);z-index:99}
@@ -169,11 +179,11 @@ body {font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;accent
 .studio-page #orbital-controls .orbital-console{padding:0}
 .studio-mobile .studio-page #knowledge-card{padding:0 0 8px!important}
 .studio-mobile .studio-page .switch-container{border-radius:8px;background:var(--control);padding-left:6px;gap:5px}
-.studio-mobile .studio-page .switch-container input{cursor:pointer}
+.studio-mobile .studio-page .switch-container input{cursor:pointer;accent-color:var(--amber)}
 .studio-mobile #controls-panel .studio-grid .pulso-icon-wrap,
 .studio-mobile #controls-panel [data-pulso-name]{flex-shrink:0}
 .studio-mobile .studio-page .studio-hint{margin:10px 4px}
-.studio-mobile #controls-panel:has(.studio-sheet) .studio-page a{align-items:start!important}
+.studio-mobile .studio-page a{align-items:start!important}
 .studio-mobile #controls-panel .studio-page a span{text-shadow:none!important}
 
 
@@ -199,7 +209,7 @@ body :is(#substance-modal,#config-modal,#fortune-modal,#calibration-modal){backg
 #config-modal .ec-info{min-width:0}
 #config-modal .ec-sym,.info-formula{text-shadow:none!important}
 #config-modal .ec-header>div:has(>.ion-btn){flex-wrap:wrap}
-#balance-card :is(.redox-medium-row,.redox-medium-row select,.bal-tool-btn,.equation-editor,.equation-soft-keyboard,#balance-help-popup,#balance-steps){
+#balance-card :is(.redox-medium-row,.redox-medium-row select,.bal-tool-btn,.equation-editor,#balance-help-popup,#balance-steps){
  background:var(--control)!important;border-color:var(--line)!important;box-shadow:none!important;color:var(--ink)!important}
 #balance-card .mode-active,#balance-card #balance-btn{background:var(--amber)!important;color:#1c160e!important;box-shadow:none!important}
 #balance-card .balance-card-info,[onclick="togglePgFlowchart(event)"]{width:44px!important;height:44px!important;color:var(--light)!important;border:none!important;font-size:16px!important}
@@ -235,13 +245,11 @@ body
  --cal-v1-success:#94bc99;--cal-v1-success-soft:#1c2d21;--cal-v1-danger:#e58a79;--cal-v1-danger-soft:#371e19;
 }
 #calibration-modal.calibration-theme :is(button,.option-btn,.start-cal-btn){border-radius:10px!important}
-body:not(.studio-mobile) .controls-content .fortune-entry-btn{position:static;width:100%;margin:10px 0;min-height:44px;display:flex;gap:8px;align-items:center;justify-content:center}
-body:not(.studio-mobile) .calibration-entry-btn{top:130px}
+
+
 body:not(.studio-mobile) #perf-toggle-btn,body:not(.studio-mobile) [onclick="GuideSystem.open()"]{white-space:nowrap;padding:8px!important}
-.studio-mobile[data-sheet=balance] #equation-soft-keyboard{position:fixed;bottom:0;z-index:5}
+.studio-mobile[data-sheet=balance] #equation-soft-keyboard{position:fixed;bottom:0;z-index:9999}
 .studio-mobile.eq-kbd-open .studio-page{padding-bottom:calc(var(--eq-kbd-height,45dvh) + 24px)}
-#balance-card .equation-soft-key{background:#2b261f!important;border-color:#534833!important;color:var(--ink)!important;box-shadow:none!important}
-#balance-card .equation-soft-key:active{color:var(--light)!important;background:#544025!important}
 #fortune-card .fortune-card-front{justify-content:center;gap:12px}
 .fortune-card-front .spell-text{color:var(--light)!important;font-size:24px;letter-spacing:2px;text-shadow:none}
 .fortune-card-front [data-pulso-name=sparkles]{font-size:68px;color:var(--amber)}
@@ -256,7 +264,6 @@ body:not(.studio-mobile) #perf-toggle-btn,body:not(.studio-mobile) [onclick="Gui
 
 
 #equation-soft-keyboard{background:#100f0d!important;border-color:var(--line)!important;box-shadow:none!important}
-.studio-mobile[data-sheet=balance] #equation-soft-keyboard{z-index:9999}
 #equation-soft-keyboard .equation-soft-key{background:#2a251f!important;border-color:#534833!important;color:#f4eee5!important;box-shadow:none!important}
 #equation-soft-keyboard :is(.key-link-plus,.key-clear,.key-shift,.key-wide-backspace){background:#49341b!important;color:#ebc58c!important}
 #equation-soft-keyboard .equation-soft-key:active{background:#765538!important}
@@ -270,4 +277,3 @@ body.studio-mobile[data-sheet=geo] .expandable-toggle {padding-block:3px!importa
 #equation-soft-keyboard .equation-soft-key.key-shift{font-size:15px}
 #calibration-modal.calibration-theme #cal-category-area .diff-tag{background:#352919!important;color:#ebc58c!important}
 #calibration-modal.calibration-theme .config-close{color:var(--light)!important}
-.studio-mobile .studio-page .switch-container input{accent-color:var(--amber)}
