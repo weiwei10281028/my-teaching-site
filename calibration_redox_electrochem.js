@@ -577,13 +577,13 @@
     }
     const semanticKey=item=>item.id.split(':').slice(0,-1).join(':');
     function capacity(category, selected){return new Set(buildPool(category,selected).map(semanticKey)).size;}
-    function generate(quizData){
+    function generate(quizData, selectedSubtypes = window.extensionSelectedSubtypes){
         const category=window.extensionCategory;
         if(category!=='redox' && category!=='electrochem') return false;
-        const pool=buildPool(category,window.extensionSelectedSubtypes||{});
+        const pool=buildPool(category,selectedSubtypes||{});
         const used=window.quizState._redoxElectrochemAsked||(window.quizState._redoxElectrochemAsked=new Set());
         let candidates=pool.filter(item=>!used.has(semanticKey(item)));
-        const enabled=Object.keys(window.extensionSelectedSubtypes||{}).filter(id=>window.extensionSelectedSubtypes[id]);
+        const enabled=Object.keys(selectedSubtypes||{}).filter(id=>selectedSubtypes[id]);
         const counts=window.quizState._redoxElectrochemSubtypeCounts||(window.quizState._redoxElectrochemSubtypeCounts={});
         const available=enabled.filter(id=>candidates.some(item=>item.subtype===id));
         if(!available.length) return false;
@@ -617,7 +617,7 @@
     const base=window.CALIBRATION_EXTENSION_ENGINE;
     window.CALIBRATION_EXTENSION_ENGINE={
         ...base,
-        generate(quizData){return ['redox','electrochem'].includes(window.extensionCategory)?generate(quizData):base.generate(quizData);},
+        generate(quizData,selected){return ['redox','electrochem'].includes(window.extensionCategory)?generate(quizData,selected):base.generate(quizData,selected);},
         capacity(category,selected){return ['redox','electrochem'].includes(category)?capacity(category,selected):base.capacity(category,selected);},
         generatePool(category,selected){return ['redox','electrochem'].includes(category)?buildPool(category,selected):base.generatePool(category,selected);}
     };
