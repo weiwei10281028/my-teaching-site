@@ -86,7 +86,7 @@
     const focus = active==='focus';
     const wide = side.matches && active && !focus;
     const top = focus ? 0 : Math.ceil($('.calibration-entry-btn').getBoundingClientRect().bottom)+4;
-    const bottom = wide || !active ? bar.getBoundingClientRect().top : sheet.getBoundingClientRect().top;
+    const bottom = wide || !active ? bar.getBoundingClientRect().top : $('#controls-panel').getBoundingClientRect().top;
     const end = focus ? innerHeight : bottom;
     const gap = Math.max(0,Math.min(top,end-90));
     body.style.setProperty('--stage-top',gap+'px');
@@ -128,6 +128,7 @@
       history.pushState({studio:true},'');
       historyOpen=true;
     }
+    if (id==='data' || !id) centerStructure();
     reset();
     active=id;
     body.dataset.sheet=id;

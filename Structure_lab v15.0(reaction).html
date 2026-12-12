@@ -147,13 +147,6 @@
         display: flex; justify-content: center; align-items: center; width: 100%;
     }
 
-    .suggestion-tag:hover {
-        background: linear-gradient(145deg, rgba(255,255,255,0.3) 0%, var(--hud-cyan) 100%);
-        color: #000;
-        border-color: #fff;
-        transform: translateY(-2px) scale(1.02);
-        box-shadow: 0 0 15px var(--hud-cyan);
-    }
 
     #viewport-subtitle { display: none; }
     #molecule-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -4112,10 +4105,10 @@ body:not(.studio-mobile) .calibration-entry-btn { position:fixed; top:155px; rig
     #calibration-modal .practice-card {min-height:46px;padding:10px 14px}
 </style>
     <link rel="stylesheet" href="orbital_lab.css?v=orbital-rotation-20261209b">
-    <link rel="stylesheet" href="pulso_icons.css?v=20261206-7">
+    <link rel="stylesheet" href="pulso_icons.css?v=20261212-center">
     <script src="pulso_icons.js?v=20261212-b" defer></script>
 <link rel="stylesheet" href="studio.css?v=20261212-firstpaint">
-<script defer src="studio.js?v=20261212-firstpaint"></script>
+<script defer src="studio.js?v=20261212-center"></script>
 </head>
 <body data-sheet="">
 <script>
@@ -7625,6 +7618,11 @@ window.onload = () => {
     setupInteractions();
 };
 
+function centerStructure() {
+    panOffset.x = 0;
+    panOffset.y = 0;
+}
+
 function loadMolecule(key, variantKey = null) {
     const subEl = document.getElementById("viewport-subtitle");
     if(subEl) { subEl.style.display = 'none'; subEl.textContent = ""; }
@@ -7653,6 +7651,7 @@ function loadMolecule(key, variantKey = null) {
         syncOrbitalControls();
     }
     rotVelocity = { x: 0.004, y: 0.004, z: 0 };
+    if (key !== currentKey || variantKey !== currentVariantKey) centerStructure();
     currentKey = key;
     currentVariantKey = variantKey;
     window.studioRemember?.(key, variantKey);
