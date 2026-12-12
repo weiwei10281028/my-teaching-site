@@ -27,15 +27,17 @@
   bar.setAttribute('aria-label','主功能');
   sheet.setAttribute('aria-labelledby',title.id='studio-title');
   head.append(title,tools);
-  sheet.append(head,page);
+  const indicator=make('span','studio-scroll-indicator');
+  indicator.setAttribute('aria-hidden','true');
+  sheet.append(head,page,indicator);
   body.append(bar,restore,exit);
   const entries = [
     ['data','資料','chart-column'], ['model','結構','tools'], ['rx','反應','shuffle'],
     ['lab','實驗室','beaker'], ['more','更多','grid-3x3']
   ];
-  const labels = {data:'物質資料',full:'完整資料', model:'結構工具',geo:'結構工具', rx:'化學反應',
+  const labels = {data:'物質資料', model:'結構工具',geo:'結構工具', rx:'化學反應',
     balance:'平衡反應式',lab:'化學實驗室',more:'更多功能',orbit:'原子軌域',settings:'介面設定',about:'關於本站'};
-  const parent = {full:'data',geo:'model',balance:'rx',orbit:'more',settings:'more',about:'more',focus:'more'};
+  const parent = {geo:'model',balance:'rx',orbit:'more',settings:'more',about:'more',focus:'more'};
   const media = matchMedia('(max-width:768px), (max-height:500px)');
   const side = matchMedia('(orientation:landscape) and (max-height:500px)');
   for(const el of document.querySelectorAll('details.control-group > summary,.expandable-toggle,.orbital-summary')) {
@@ -45,6 +47,28 @@
   }
   const slots = new Map();
   let active='', mobile=false, last='', historyOpen=false;
+  let dataOffset=0, dataKey, dataVariant;
+  let hintTimer;
+  function updateScrollHint() {
+    const height=page.clientHeight, range=page.scrollHeight-height;
+    sheet.classList.toggle('has-more', range-page.scrollTop>2);
+    indicator.hidden=range<=2;
+    if(range<=2) return;
+    const track=height-10, thumb=Math.max(22,track*height/page.scrollHeight);
+    const offset=Math.max(0,Math.min(1,page.scrollTop/range))*(track-thumb);
+    indicator.style.height=thumb+'px';
+    indicator.style.transform='translateY('+(head.offsetHeight+6+offset)+'px)';
+  }
+  page.addEventListener('scroll',()=>{
+    updateScrollHint();
+    sheet.classList.add('is-scrolling');
+    clearTimeout(hintTimer);
+    hintTimer=setTimeout(()=>sheet.classList.remove('is-scrolling'),650);
+  },{passive:true});
+  const resizeHint=new ResizeObserver(updateScrollHint);
+  resizeHint.observe(page);
+  resizeHint.observe($('#data-card'));
+  resizeHint.observe($('#knowledge-card'));
   const dock = (el, target=page) => {
     const mark = document.createComment('desktop');
     el.before(mark);
@@ -52,6 +76,8 @@
     target.append(el);
   };
   function reset() {
+    if(active==='data') dataOffset=page.scrollTop;
+    sheet.classList.remove('has-more','is-scrolling');
     for (const [el,mark] of slots) mark.replaceWith(el);
     slots.clear();
     page.replaceChildren();
@@ -128,10 +154,9 @@
     const x=button('',close,'x','studio-close');
     x.setAttribute('aria-label','關閉');
     tools.append(x);
-    if (id==='data'||id==='full') {
-      if(id==='data') tools.prepend(button('完整資料',()=>show('full')));
+    if (id==='data') {
       dock($('#data-card'));
-      if(id==='full') dock($('#knowledge-card'));
+      dock($('#knowledge-card'));
     } else if(id==='model'||id==='geo') {
       tabs([['model','顯示設定'],['geo','幾何分析']]);
       if(id==='model') {
@@ -193,7 +218,8 @@
     content.prepend(sheet);
     updateRx();
     content.scrollTop=0;
-    page.scrollTop=0;
+    page.scrollTop=id==='data' ? dataOffset : 0;
+    updateScrollHint();
     layout();
   }
   function updateRx(){
@@ -229,6 +255,12 @@
   const recent=make('div','studio-recent');
   $('#substanceListContainer').before(recent);
   window.studioRemember=(key,v)=>{
+    if(key!==dataKey || v!==dataVariant) {
+      dataKey=key;
+      dataVariant=v;
+      dataOffset=0;
+      if(active==='data') page.scrollTop=0;
+    }
     const items=read('recent',[]).filter(([k])=>k!==key && MOLECULE_DB[k]);
     items.unshift([key,v]);
     save('recent',items.slice(0,8));
@@ -236,7 +268,7 @@
     for(const [k,variant] of items.slice(0,8)) recent.append(button(variant||k,()=>{
       closeSubstanceModal(); close(); moleculeHistory=[]; loadMolecule(k,variant);
     }));
-    requestAnimationFrame(layout);
+    requestAnimationFrame(()=>{layout();updateScrollHint()});
   };
   if(currentKey) window.studioRemember(currentKey,currentVariantKey);
   for(const el of [$('#studio-search'),$('.calibration-entry-btn'),$('.fortune-entry-btn')]){
