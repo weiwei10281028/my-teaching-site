@@ -1031,6 +1031,7 @@ window.resetToDifficultySelection = function() {
     }
     document.querySelectorAll('#formula-type-cards .hybrid-type-card').forEach(card => card.classList.add('selected'));
     document.querySelectorAll('#knowledge-constant-type-cards .hybrid-type-card').forEach(card => card.classList.add('selected'));
+    window.CalibrationChapters?.reset();
     renderCalibrationRuler(0, window.quizState && window.quizState.totalQ ? window.quizState.totalQ : 10);
 };
 
@@ -1210,6 +1211,7 @@ window.restartCalibrationSameSettings = function() {
 };
 
 window.adjustCalibrationSettings = function() {
+    if (window.CalibrationChapters?.active) return window.CalibrationChapters.back();
     const category = window.calCategory || 'periodic';
     if (window.CALIBRATION_EXTENSION_CATEGORIES?.[category]) {
         window.resetToDifficultySelection({ preserveExtension: true });
@@ -1226,6 +1228,7 @@ window.adjustCalibrationSettings = function() {
 };
 
 window.handleCalibrationBack = function() {
+    if (window.CalibrationChapters?.active) return window.CalibrationChapters.back();
     if (window.extensionCategory) {
         const setup = document.getElementById('quiz-setup-area');
         const types = document.getElementById('extension-subtype-select-area');
@@ -2095,6 +2098,7 @@ function generateQuestionKey(type, quizData, target) {
 }
 
 function calibrationCapacity(){
+    if(window.CalibrationChapters?.active?.capacity)return window.CalibrationChapters.active.capacity;
     if(window.calCategory==='knowledge')return window.CalibrationPractice.capacity('knowledge');
     if(window.extensionCategory)return window.CalibrationPractice.capacity(window.extensionCategory, window.extensionSelectedSubtypes || {});
     return Infinity;
@@ -3952,7 +3956,7 @@ window.renderNextQuestion = function() {
     updatePeriodicToggleVisibility();
     
     const catNames = { 1: "週期表", 2: "電子組態", 3: "混成", 4: "氧化還原", 5: "沉澱表", 6: "化學式", 7: "知識校準", 14: "氧化還原", 15: "電化學" };
-    const catName = window.CALIBRATION_EXTENSION_CATEGORIES?.[window.calCategory]?.label || catNames[window.quizState.difficulty] || "未知";
+    const catName = window.quizState.chapterTitle || window.CALIBRATION_EXTENSION_CATEGORIES?.[window.calCategory]?.label || catNames[window.quizState.difficulty] || "未知";
     const isPeriodic = window.calCategory === 'periodic';
     const rankText = window.quizState.rank ? `RANK ${window.quizState.rank}` : '';
     const modeText = isPeriodic
